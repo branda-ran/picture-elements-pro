@@ -1,15 +1,16 @@
 # Picture Elements PRO
 
-A floor-plan card for Home Assistant. Put icons, values and groups on your own image, switch between **modes** (lights, temperature, energy…), and let the card follow your theme.
+> [!WARNING]
+> Picture Elements PRO is still under active development. For now it can be slow and heavy on some devices, and its behavior may change between versions.
+
+Picture Elements taken to a whole new level. Designed for the Home Assistant floor plan, but usable for any image. Add icons, values, and groups to your image, switch between different modes (lights, temperature, energy, custom...), and easily and intuitively customize the tab to match your theme.
 
 - Place everything visually: drag icons on the plan, no coordinates to type.
 - One point can show a light, its power and a temperature, depending on the mode.
 - Icons change with the state of the entity (on, off, unavailable, or any rule you add).
 - Day and night image, glass boxes, groups, corners.
 - Works on phones, tablets and wall panels: the whole plan scales together.
-- No other card or plugin needed.
 
-![Picture Elements PRO: a floor plan with lights, temperatures and mode buttons](images/preview.svg)
 
 ## Installation
 
