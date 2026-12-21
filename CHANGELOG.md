@@ -1,0 +1,52 @@
+# Changelog
+
+## [1.0.0]
+
+First public release.
+
+### Added
+
+**Plan**
+- A floor plan card that draws on your own image. The whole plan scales together, so icons, texts and positions never drift on phones, tablets or wall panels.
+- Positions in image pixels or percentages; sizes with a single `scale` multiplier (card, group or element).
+- Day and night image with a fade, switched by any entity (`binary_sensor`, `input_boolean`, `sun.sun`).
+- Images from `/local`, URLs or the Home Assistant media library (`media-source://`).
+
+**Elements**
+- `spot`: the icon of an entity, a value of another entity, or the icon of another entity, depending on the mode.
+- `label`: a text or value, with an optional coloured dot (air quality, for example).
+- `group`: elements laid out together with a fixed `pitch` or `gap`, in a row or a column; hides itself when nothing inside is visible.
+- `corners`: boxes attached to a corner of the plan, optionally of equal size.
+
+**Modes**
+- Lights, Temperature and Energy modes out of the box, with mode buttons under the plan.
+- Custom modes: icon, text or both on the button; any content name; show an entity as a value or as an icon; `modes: false` for no modes at all.
+- The selected mode is remembered per image.
+
+**States and colours**
+- State rules (`states`) to change icon, colour, glow, animation or visibility for on, off, unavailable or any other state, also based on another entity.
+- Unavailable and unknown entities are drawn grey.
+- Colour steps for values, with ready-made `power` and `temp` scales; steps can be set on an element or on a mode.
+- Home Assistant colour names (`red`, `amber`, `primary`…), the theme's state colours, and the colour of RGB lights.
+- Translucent glow (`glow`, `glow_opacity`) and the `spin`, `shake` and `pulse` animations.
+- `icon_template` to take the icon from the state (for example `mdi:weather-{state}`).
+
+**Look and feel**
+- Everything follows the Home Assistant theme; glass, boxes, corners and mode buttons can be changed from `appearance` or with `--pep-*` CSS variables.
+- Glass and box backgrounds, borders, padding, aspect ratio and free CSS (`style`) on any element. Animating or transforming an icon never moves its position.
+
+**Actions**
+- `tap_action`, `hold_action` and `double_tap_action` with `more-info`, `toggle` (aware of locks, covers, buttons, scenes), `navigate`, `url`, `call-service` / `perform-action` and `confirmation`.
+
+**Visual editor**
+- Edit everything from the dashboard: image, general options, modes, elements.
+- Place elements by dragging markers on a preview of the plan.
+- Style, states, visibility, actions and colour steps for every element and mode.
+
+**Accessibility and performance**
+- Keyboard use (Tab, Enter, Space), screen-reader names, touch targets of at least 40 px, no focus border after a tap.
+- Updates are targeted: only the elements that depend on a changed entity or on the mode are redrawn, and nothing is touched when the drawing would not change.
+
+### Repository
+- GitHub Action that validates the repository with HACS and checks the JavaScript on every push and pull request.
+- GitHub Action that publishes a release (with the card file attached and the notes taken from this changelog) when a `vX.Y.Z` tag is pushed.
