@@ -18,15 +18,6 @@ A faster visual editor, YAML editing per element and more control over corners.
 - Forms receive `hass` once, when created, instead of being reassigned and redrawn on every state change in the home.
 - Edits are sent to Home Assistant in batches after 200 ms, because each one rebuilds the preview card. Pending edits are sent when the editor closes.
 
-Measured with 150 elements (in jsdom, not in a browser):
-
-| | Before | After |
-|---|---|---|
-| Forms created | 755 | 1 |
-| DOM nodes | 10,102 | 947 |
-| Opening time | 500 ms | 65 ms |
-| `hass` reassignments over 300 updates | 226,500 | 0 |
-
 ## [1.0.0]
 
 First public release.
