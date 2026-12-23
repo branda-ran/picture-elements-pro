@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.1.0]
+
+A faster visual editor, YAML editing per element and more control over corners.
+
+### Added
+- YAML per element: every spot, label, group, corner and mode has a `</>` button (shown when hovering its row) to edit just that part in YAML, including the children of groups. Valid changes apply immediately; invalid YAML is ignored.
+- Editor section for corners: add them (a free position is suggested) and set position, layout, sizes, radius, padding, style, visibility and the elements inside. It also holds the “same size for all” option.
+- `name` field for corners, as for groups. It is shown in the editor list and used as the screen-reader name.
+
+### Changed
+- The “Plan Image” section of the editor is now called “Image”, with the “Day image” and “Night image” fields.
+- Groups and corners no longer show tap, hold and double tap actions, which had no effect on them.
+
+### Performance
+- The editor builds sections, elements and sub-sections (Style, States, Visibility, Advanced) only when you open them, and empties them when you close them. Row buttons appear on hover.
+- Forms receive `hass` once, when created, instead of being reassigned and redrawn on every state change in the home.
+- Edits are sent to Home Assistant in batches after 200 ms, because each one rebuilds the preview card. Pending edits are sent when the editor closes.
+
+Measured with 150 elements (in jsdom, not in a browser):
+
+| | Before | After |
+|---|---|---|
+| Forms created | 755 | 1 |
+| DOM nodes | 10,102 | 947 |
+| Opening time | 500 ms | 65 ms |
+| `hass` reassignments over 300 updates | 226,500 | 0 |
+
 ## [1.0.0]
 
 First public release.

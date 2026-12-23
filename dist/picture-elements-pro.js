@@ -1,6 +1,2147 @@
 /*!
  * Picture Elements PRO
- * A floor-plan card for Home Assistant: icons, values and groups on your own image,
- * modes (lights / temperature / energy ...), a day / night image and a visual editor.
+Picture Elements taken to a whole new level. 
+Designed for the Home Assistant floor plan, but usable for any image. 
+Add icons, values, and groups to your image, switch between different modes (lights, temperature, energy, custom...), 
+and easily and intuitively customize the tab to match your theme.
  */
-const t="picture-elements-pro",e=[{id:"lights",name:"Lights",icon:"mdi:lightbulb-group",content:"icon"},{id:"temperature",name:"Temperature",icon:"mdi:thermometer",content:"temp"},{id:"energy",name:"Energy",icon:"mdi:flash",content:"power"}],i={power:[[2,"#9e9e9e"],[25,"#81c784"],[75,"#ffca28"],[200,"#ff7043"],[500,"#e53935"],"#b71c1c"],temp:[[5,"blue"],[10,"dodgerblue"],[15,"lightskyblue"],[18,"bisque"],[21,"goldenrod"],[24,"orange"],[28,"#e97451"],[30,"orangered"],"#b01111"]},s={on:null,off:"var(--pep-icon-off, var(--state-icon-color, var(--primary-text-color, white)))",unavailable:"var(--pep-icon-unavailable, var(--state-unavailable-color, var(--disabled-color, #9e9e9e)))"},o=["off","unavailable","unknown","idle","standby","closed","locked","docked","not_home"],n=["unavailable","unknown"],r=new Set(["light","switch","fan","input_boolean","group","humidifier","siren"]),a=["on","below_horizon","night"],l=/^[a-z0-9_]+\.[a-z0-9_]+$/,c={id:"_",content:"icon"},d={glass:{background:"--pep-glass-bg",border:"--pep-glass-border",radius:"--pep-glass-radius",shadow:"--pep-glass-shadow",blur:"--pep-blur"},box:{background:"--pep-box-bg",radius:"--pep-box-radius"},corner:{background:"--pep-corner-bg"},chips:{background:"--pep-chip-bg",border:"--pep-chip-border",radius:"--pep-chip-radius",color:"--pep-chip-color",icon_color:"--pep-chip-icon",shadow:"--pep-chip-shadow",backdrop:"--pep-chip-backdrop",height:"--pep-chip-height",active_background:"--pep-chip-active-bg",active_border:"--pep-chip-active-border",active_color:"--pep-chip-active-color",active_icon_color:"--pep-chip-active-icon"}},h=t=>null!==t&&"object"==typeof t&&!Array.isArray(t),p=t=>["string","number","boolean"].includes(typeof t),m=(t,e,i)=>{const s=document.createElement(t);return e&&(s.className=e),i&&i.appendChild(s),s},u=(t,e)=>null==t||""===t?0:"string"==typeof t&&t.trim().endsWith("%")?e*parseFloat(t)/100:parseFloat(t)||0,_=(t,e)=>null==t||""===t?null:(Array.isArray(t)?t:String(t).trim().split(/\s+/)).map(t=>u(t,e)+"px").join(" "),g=new Set(["primary","accent","disabled","red","pink","purple","deep-purple","indigo","blue","light-blue","cyan","teal","green","light-green","lime","yellow","amber","orange","deep-orange","brown","light-grey","grey","dark-grey","blue-grey","black","white"]);function f(t){if(!t||"string"!=typeof t)return t;const e=t.trim();return"white"===e||"black"===e?`var(--${e}-color, ${e})`:g.has(e)?`var(--${e}-color)`:t}const b=t=>{for(const e in t.states)return!!e;return!1};function y(t,e,i){if(h(e))for(const[s,o]of Object.entries(e)){const e=s.startsWith("--")?s:s.replace(/[A-Z]/g,t=>"-"+t.toLowerCase());t.style.setProperty(e,String(o).replace(/(-?\d*\.?\d+)%([wh])\b/g,(t,e,s)=>i[s]*parseFloat(e)/100+"px"))}}function v(t,e=new Set){return"string"==typeof t?l.test(t)&&e.add(t):Array.isArray(t)?t.forEach(t=>v(t,e)):h(t)&&Object.values(t).forEach(t=>v(t,e)),e}const x=t=>!0===t?"on":!1===t?"off":String(t);function w(t,e,i){if(null==t)return!0;const s=()=>i&&e.states[i]?String(e.states[i].state):void 0;if(p(t))return s()===x(t);if(Array.isArray(t))return!t.length||(t.every(p)?t.map(x).includes(s()):t.every(t=>w(t,e,i)));const o=e.states[t.entity||i];if(!o)return!1;const n=t.attribute?o.attributes[t.attribute]:o.state;if(void 0!==t.state&&![].concat(t.state).map(x).includes(String(n)))return!1;if(void 0!==t.not&&[].concat(t.not).map(x).includes(String(n)))return!1;const r=parseFloat(n);return(void 0===t.above||r>t.above)&&(void 0===t.below||r<t.below)}function k(t,e){if(!Array.isArray(t)||!t.length)return"currentColor";const i=parseFloat(e);if(isNaN(i))return"currentColor";for(const e of t){if(!Array.isArray(e))return e||"currentColor";if(i<Number(e[0]))return e[1]||"currentColor"}return"currentColor"}function E(t,e){if(!e||n.includes(e.state))return"–";if("function"==typeof t.formatEntityState)try{return t.formatEntityState(e)}catch(t){}const i=e.attributes&&e.attributes.unit_of_measurement;return i?`${e.state} ${i}`:e.state}const A="drop-shadow(0 0 calc(var(--icon) * 0.25) color-mix(in srgb, currentColor var(--pep-glow, 50%), transparent))",$=t=>`max(${t}px, calc(var(--pep-min, 0px) / var(--pep-k, 1)))`,S=t=>!(!t.style||void 0===t.style["font-size"]&&void 0===t.style.fontSize);class C{constructor(t,e,i){this.card=t,this.cfg=e,this.opts=i||{},this.mainId=e.entity||null,this.visIds=e.visible_if?[...v(e.visible_if)]:[],this.deps=this.visIds,this.depKey=this.visIds.join("|"),this.visible=!1,this.vclass="",this.sig="";const s=void 0!==this.opts.scale?this.opts.scale:t._scale;this.s=s*(Number(e.scale)>0?Number(e.scale):1)}iconPx(){return 50*this.card._unit*this.s}fontPx(){return 19*this.card._unit*this.s}dims(){return{w:this.card._W,h:this.card._H}}place(t){if(this.opts.inGroup)return;const e=this.cfg.at;if(!Array.isArray(e)||2!==e.length)throw new Error(`${this.cfg.type||"spot"}: "at: [x, y]" is required outside a group`);t.style.left=u(e[0],this.card._W)+"px",t.style.top=u(e[1],this.card._H)+"px"}boxStyle(t,e){const i=this.cfg;i.glass&&t.classList.add("glass","circle"===i.glass?"glass-circle":"glass-box");const s=_(i.padding,this.card._W);s?t.style.padding=s:e&&(i.glass&&"circle"!==i.glass||i.border||i.box)&&(t.style.padding=e),i.aspect_ratio&&(t.style.aspectRatio=String(i.aspect_ratio).replace(":","/"))}interactive(){this.pos.setAttribute("role","button"),this.pos.tabIndex=0,this.card._bind(this.pos,t=>this.action(t))}setAria(t){t&&this.pos.getAttribute("aria-label")!==t&&(this.pos.setAttribute("aria-label",t),this.pos.title=t)}setVisible(t){this.visible=t;const e=t?"":this.opts.reserve?"ghost":"hidden";e!==this.vclass&&(this.vclass&&this.pos.classList.remove(this.vclass),e&&this.pos.classList.add(e),this.vclass=e)}isShown(){return this.visible}isVisible(t){return function(t,e){return!(!(!t.show_in||e&&t.show_in.includes(e.id))||t.hide_in&&e&&t.hide_in.includes(e.id))}(this.cfg,t)&&(!this.cfg.visible_if||w(this.cfg.visible_if,this.card._hass,this.mainId))}setDeps(t){const e=t.join("|");e!==this.depKey&&(this.depKey=e,this.deps=t,this.card._reindex=!0)}unavailableColor(){return f(this.card._colors.unavailable)}warnMissing(t){t&&b(this.card._hass)&&this.card._warnOnce(`entity not found: ${t}`)}}function I(t,e,i,s,o){return(i.children||[]).map((i,n)=>{const r=t._build(i,{inGroup:!0,scale:e.s,...s},`${o}.children[${n}]`);return r.el.classList.add("in-group"),e.pos.appendChild(r.el),r})}function M(t,e,i){let s=t.isVisible(e),o=t.visIds;s&&(t.children.forEach(t=>t.update(e,i)),!1===t.cfg.hide_if_empty||t.children.some(t=>t.isShown())||(s=!1),o=[...new Set([...t.visIds,...t.children.flatMap(t=>t.deps)])]),t.setDeps(o),s!==t.visible&&(t.card._dirty=!0),t.visible=s,t.pos.classList.toggle("hidden",!s)}class L extends C{constructor(t,e){super(t,e,{});const{_W:i,_H:s}=t,o=e.position||"bottom-left";if(!["top-left","top-right","bottom-left","bottom-right"].includes(o))throw new Error(`corners: position "${o}" is not valid (top-left | top-right | bottom-left | bottom-right)`);const n="row"===e.layout;this.pos=m("div","corner corner-"+o),this.pos.style.flexDirection=n?"row":"column",this.pos.style.gap=u(e.gap,n?i:s)+"px",this.pos.style.padding=_(e.padding,i)||`${.01*i}px ${.018*i}px`,e.aspect_ratio&&(this.pos.style.aspectRatio=String(e.aspect_ratio).replace(":","/"));const r=t._cfg.corners_size||{},a=void 0!==e.width?e.width:r.width,l=void 0!==e.height?e.height:r.height;this.fixed=void 0!==a||void 0!==l,void 0!==a&&(this.pos.style.width=u(a,i)+"px"),void 0!==l&&(this.pos.style.height=u(l,s)+"px"),this.pos.style.setProperty("--r",(u(e.radius,i)||.02*i)+"px"),this.children=I(t,this,e,{vertical:!n,pitch:null,reserve:!1},"corners[]"),y(this.pos,e.style,this.dims()),this.el=this.pos}update(t,e){M(this,t,e)}}const P={spot:class extends C{constructor(t,e,i){super(t,e,i),this.ruleIds=e.states?[...v(e.states)]:[],this.cur=null,this.pos=m("div","pos"),this.anim=m("div","anim",this.pos);const s=this.iconPx();this.pos.style.setProperty("--icon",s+"px"),this.pos.style.setProperty("--box",1.6667*s+"px"),this.boxStyle(this.anim),y(this.anim,e.style,this.dims()),this.place(this.pos),i.inGroup&&i.pitch&&(this.pos.style[i.vertical?"height":"width"]=i.pitch+"px"),this.interactive(),this.el=this.pos}contentFor(t){const e=this.cfg;if(!this.isVisible(t))return null;const i=!(!this.mainId&&!e.icon);if(e.always)return i?{key:"icon",as:"icon"}:null;if(!t)return null;const s=t.content||"icon";return"icon"===s?i?{key:s,as:"icon"}:null:e[s]?{key:s,as:t.as||"text"}:null}update(t,e){e&&(this.sig="");const i=this.contentFor(t);if(!i)return this.cur=null,this.sig="",this.setDeps(this.visIds),this.setVisible(!1);"icon"===i.as?this.renderIcon(i):this.renderValue(i,t)}ensureIcon(){this.iconBox||(this.iconBox=m("div","icon",this.anim));const t=!!customElements.get("ha-state-icon");return this.iconEl&&"ha-state-icon"===this.iconEl.localName===t||(this.iconEl&&this.iconEl.remove(),this.iconEl=document.createElement(t?"ha-state-icon":"ha-icon"),this.iconBox.appendChild(this.iconEl),t||this.card._watchStateIcon()),this.iconBox}ensureVal(){return this.val||(this.val=m("span","val",this.anim),S(this.cfg)||(this.val.style.fontSize=$(this.fontPx()))),this.val}templateIcon(t){return this.cfg.icon_template?this.cfg.icon_template.replace("{state}",t):void 0}renderIcon(t){const{_hass:e}=this.card,i=this.cfg,s="icon"===t.key?this.mainId:i[t.key],r=s?e.states[s]:null,a=!!s&&!r&&b(e);a&&this.warnMissing(s);let l=null;for(const t of i.states||[])if(w(t.when,e,s)){l=t;break}if(this.cur={key:t.key,as:"icon",id:s,rule:l},this.setDeps([...this.visIds,...this.ruleIds,...s?[s]:[]]),l&&l.hidden)return this.sig="",this.setVisible(!1);this.setVisible(!0);const c=!!r&&n.includes(r.state),d=!!r&&!c&&!o.includes(r.state),h=this.card._colors,p=void 0!==i.state_color?!1!==i.state_color:!1!==this.card._cfg.state_color,m=f(i.color_on)||f(h.on)||function(t,e,i){const s="active",o=[];return e&&o.push(`--state-${t}-${e}-${i}-color`),o.push(`--state-${t}-${i}-color`,`--state-${t}-${s}-color`,`--state-${s}-color`),o.reduceRight((t,e)=>`var(${e}, ${t})`,"#ffc107")}(s?s.split(".")[0]:"",r&&r.attributes.device_class,r&&r.state),u=f(i.color_off)||f(h.off),_=d&&p&&!i.color_on&&r.attributes.rgb_color;let g;g=a?"var(--error-color, #db4437)":l&&l.color?f(l.color):c?this.unavailableColor():r?d&&(p||i.color_on)?_?`rgb(${_.join(",")})`:m:u:f(i.color_on)||u;let y=l&&"glow"in l?l.glow:void 0!==i.glow?i.glow:this.card._cfg.glow;void 0===y&&(y="on");const v=c?"none":function(t,e){return"always"===t?A:"on"===t||!0===t?e?A:"none":"string"==typeof t&&"off"!==t&&e?t.startsWith("--")?`var(${t})`:t:"none"}(y,d),x=void 0!==i.glow_opacity?Math.round(100*i.glow_opacity)+"%":"";let k=l&&l.icon;!k&&r&&(k=this.templateIcon(r.state)),k||(k=(d?i.icon:i.icon_off||i.icon)||void 0),a&&(k="mdi:help-circle-outline");const E=c?"":l&&"anim"in l?l.anim||"":d&&i.anim||"",$=i.name||(a?`Entity not found: ${s}`:r&&r.attributes.friendly_name)||s||i.icon,S=`i|${k}|${g}|${v}|${x}|${E}|${$}|${r?r.state:""}|${r?r.attributes.icon:""}`;if(S===this.sig)return;this.sig=S,this.card._dirty=!0;const C=this.ensureIcon();this.val&&(this.val.style.display="none"),C.className="icon"+(E?" fx-"+E:""),C.style.display="",C.style.color=g,C.style.filter=v,x?C.style.setProperty("--pep-glow",x):C.style.removeProperty("--pep-glow"),"ha-state-icon"===this.iconEl.localName?(this.iconEl.hass=e,this.iconEl.stateObj=r||void 0,this.iconEl.icon=k):this.iconEl.setAttribute("icon",k||r&&r.attributes.icon||"mdi:help-circle-outline"),this.setAria($)}renderValue(t,e){const{_hass:s}=this.card,o=this.cfg,r=o[t.key],a=s.states[r];a||this.warnMissing(r),this.cur={key:t.key,as:"text",id:r,rule:null},this.setDeps([...this.visIds,r]),this.setVisible(!0);const l=E(s,a),c=a&&n.includes(a.state)?this.unavailableColor():k(function(t,e,s){return t.steps?t.steps:t.color_scale?i[t.color_scale]:e&&e.steps?e.steps:e&&e.color_scale?i[e.color_scale]:i[s]}(o,e,t.key),a&&a.state),d=o.name||a&&a.attributes.friendly_name||r,h=`v|${l}|${c}|${d}`;if(h===this.sig)return;this.sig=h,this.card._dirty=!0;const p=this.ensureVal();this.iconBox&&(this.iconBox.style.display="none"),p.style.display="",p.textContent=l,p.style.color=c,this.setAria(d)}action(t){const e=this.cur;if(!e)return null;if("text"===e.as)return"tap"===t&&e.id?{action:"more-info",entity:e.id}:null;const i=e.rule&&e.rule[t+"_action"]||this.cfg[t+"_action"];return i?{entity:e.id,...i}:e.id?"hold"===t?{action:"more-info",entity:e.id}:"tap"!==t?null:{action:r.has(e.id.split(".")[0])?"toggle":"more-info",entity:e.id}:null}},label:class extends C{constructor(t,e,i){super(t,e,i),this.pos=m("div","pos"),this.anim=m("div","anim",this.pos),this.val=m("span","val",this.anim);const s=this.fontPx();S(e)||(this.val.style.fontSize=$(s)),e.border&&(this.anim.style.border=`${Math.max(1,.002*t._W)}px solid currentColor`),e.box?this.anim.classList.add("box"):e.border&&this.anim.classList.add("rounded"),this.boxStyle(this.anim,`${.6*s}px ${1.1*s}px`),y(this.anim,e.style,this.dims()),this.place(this.pos),i.inGroup&&i.pitch&&(this.pos.style[i.vertical?"height":"width"]=i.pitch+"px"),this.interactive(),this.el=this.pos}update(t,e){e&&(this.sig="");const s=this.cfg,o=this.isVisible(t);if(this.setDeps(o&&s.entity?[...this.visIds,s.entity]:this.visIds),this.setVisible(o),!o)return void(this.sig="");const r=this.card._hass,a=s.entity?r.states[s.entity]:null;s.entity&&!a&&this.warnMissing(s.entity);const l=s.steps||i[s.color_scale],c=a&&n.includes(a.state)?this.unavailableColor():k(l,a&&a.state),d=s.dot?s.text||"":(s.prefix||"")+(s.text&&!a?s.text:a?E(r,a):"")+(s.suffix||""),h=s.name||a&&a.attributes.friendly_name||s.text||s.entity,p=`${d}|${c}|${h}`;if(p!==this.sig){if(this.sig=p,this.card._dirty=!0,s.dot){this.val.textContent=d+" ";const t=m("span",null,this.val);t.textContent="●",t.style.cssText=`color:${c};font-size:${s.dot_size||"2em"};vertical-align:-0.1em`}else this.val.textContent=d,this.val.style.color=c;!s.border||s.style&&s.style["border-color"]||(this.anim.style.borderColor=c),this.setAria(h)}}action(t){const e=this.cfg;return e[t+"_action"]?{entity:e.entity,...e[t+"_action"]}:"tap"===t&&e.entity?{action:"more-info",entity:e.entity}:null}},group:class extends C{constructor(t,e,i){super(t,e,i);const s="column"===e.layout,{_W:o,_H:n}=t;this.pos=m("div","group "+(s?"col":"row")+(i.inGroup?" in-group":"")),this.place(this.pos),this.pos.style.gap=u(e.gap,s?n:o)+"px",e.box&&this.pos.classList.add("box"),this.boxStyle(this.pos,`${.012*o}px ${.02*o}px`),y(this.pos,e.style,this.dims());const r=void 0!==e.pitch?u(e.pitch,s?n:o):null;this.children=I(t,this,e,{vertical:s,pitch:r,reserve:!1!==e.reserve_space},"group"),this.el=this.pos}update(t,e){M(this,t,e)}}};class z extends HTMLElement{constructor(){super(),this.attachShadow({mode:"open"}),this._items=[],this._index=new Map,this._seen=new Map,this._warned=new Set,this._k=1,this._W=0,this._H=0,this._modeId=null,this._hass=null,this._ro=null,this._dirty=!1,this._reindex=!1,this._ready=!1}static getStubConfig(){return{image:{day:"/local/floorplan.png"},elements:[]}}static async getConfigElement(){return await W(),document.createElement(N)}setConfig(t){if(!t||!h(t.image)||!t.image.day)throw new Error("image.day is required (URL, /local/... or media-source://...)");if(void 0===t.elements&&(t={...t,elements:[]}),!Array.isArray(t.elements))throw new Error("elements must be a list");this._cfg=t,this._scale=Number(t.scale)>0?Number(t.scale):1,this._noModes=!1===t.modes,this._modes=this._noModes?[]:Array.isArray(t.modes)&&t.modes.length?t.modes:e,this._colors={...s,...t.colors||{}},this._storageKey="pep:"+(t.storage_key||`${location.pathname}:${(t=>{let e=5381;for(let i=0;i<t.length;i++)e=(e<<5)+e+t.charCodeAt(i)|0;return(e>>>0).toString(36)})(String(t.image.day))}`);let i=null;try{i=localStorage.getItem(this._storageKey)}catch(t){}const o=t=>t&&this._modes.some(e=>e.id===t),n=o(t.default_mode)?t.default_mode:null;this._noModes||""===i?this._modeId=null:this._modeId=null!==i&&o(i)?i:n,this._W=0,this._imagesStarted=!1,this._renderShell(),Array.isArray(t.image.size)&&2===t.image.size.length&&this._init(Number(t.image.size[0]),Number(t.image.size[1]))}_renderShell(){const t=this.shadowRoot;t.innerHTML="",m("style",null,t).textContent=":host{display: block}ha-card{overflow: hidden;position: relative}.wrap{position: relative;width: 100%;overflow: hidden}.stage{position: absolute;left: 0;top: 0;transform-origin: 0 0}.bg{position: absolute;inset: 0;width: 100%;height: 100%;display: block;pointer-events: none;user-select: none;-webkit-user-drag: none;transition: opacity var(--pep-fade, 600ms) ease}.bg.night{opacity: 0}.stage.night .bg.night{opacity: 1}.stage.night .bg.day{opacity: 0}.layer{position: absolute;inset: 0}.pos{position: absolute;left: 0;top: 0;transform: translate(-50%, -50%);display: flex;align-items: center;justify-content: center;cursor: pointer;outline: none;user-select: none;-webkit-user-select: none;-webkit-touch-callout: none;-webkit-tap-highlight-color: transparent}.pos::before{content: '';position: absolute;left: 50%;top: 50%;transform: translate(-50%, -50%);width: max(100%, calc(var(--pep-hit, 40px) / var(--pep-k, 1)));height: max(100%, calc(var(--pep-hit, 40px) / var(--pep-k, 1)))}.kbd .pos:focus-visible{outline: 2px solid var(--primary-color, #03a9f4);outline-offset: 2px}.pos.hidden, .group.hidden, .corner.hidden{display: none}.pos.ghost{visibility: hidden}.anim{display: flex;align-items: center;justify-content: center;transform-origin: center}.icon{width: var(--box);height: var(--box);display: flex;align-items: center;justify-content: center;--mdc-icon-size: var(--icon)}.val{white-space: nowrap;line-height: 1;font-weight: 500}.group{position: absolute;transform: translate(-50%, -50%);display: flex;align-items: center;width: max-content}.group.row{flex-direction: row}.group.col{flex-direction: column}.in-group{position: relative !important;left: auto !important;top: auto !important;transform: none !important}.group.row > .pos{min-width: var(--box);min-height: var(--box)}.glass{box-sizing: border-box;background: var(--pep-glass-bg, radial-gradient(circle at 30% 22%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 38%), linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.05)));border: calc(var(--ha-card-border-width, 1px) / var(--pep-k, 1)) solid var(--pep-glass-border, var(--ha-card-border-color, var(--divider-color, rgba(255,255,255,.18))));box-shadow: var(--pep-glass-shadow, var(--ha-card-box-shadow, none));-webkit-backdrop-filter: blur(calc(var(--pep-blur, 10px) / var(--pep-k, 1))) saturate(1.3);backdrop-filter: blur(calc(var(--pep-blur, 10px) / var(--pep-k, 1))) saturate(1.3)}.glass-circle{border-radius: 50%}.glass-box{border-radius: calc(var(--pep-glass-radius, var(--ha-card-border-radius, 12px)) / var(--pep-k, 1))}.box, .rounded{box-sizing: border-box;border-radius: calc(var(--pep-box-radius, var(--ha-card-border-radius, 12px)) / var(--pep-k, 1))}.box{background: var(--pep-box-bg, var(--ha-card-background, var(--card-background-color, rgba(30,30,30,.7))))}.corner{position: absolute;z-index: 1;display: flex;align-items: center;justify-content: center;width: max-content;box-sizing: border-box;background: var(--pep-corner-bg, var(--ha-card-background, var(--card-background-color, rgba(30,30,30,.7))));-webkit-backdrop-filter: blur(calc(8px / var(--pep-k, 1)));backdrop-filter: blur(calc(8px / var(--pep-k, 1)))}.corner-bottom-left{left: 0;bottom: 0;border-top-right-radius: var(--r)}.corner-bottom-right{right: 0;bottom: 0;border-top-left-radius: var(--r)}.corner-top-left{left: 0;top: 0;border-bottom-right-radius: var(--r)}.corner-top-right{right: 0;top: 0;border-bottom-left-radius: var(--r)}@keyframes pep-spin{to{transform: rotate(360deg)}}@keyframes pep-shake{0%, 100%{transform: rotate(-15deg)}50%{transform: rotate(15deg)}}@keyframes pep-pulse{0%, 100%{transform: scale(1);opacity: 1}50%{transform: scale(1.18);opacity: .75}}.fx-spin{animation: pep-spin 1.5s linear infinite}.fx-shake{animation: pep-shake 2s ease-out infinite}.fx-pulse{animation: pep-pulse 1.6s ease-in-out infinite}.modes{display: flex;flex-wrap: wrap;gap: 10px;padding: 12px 4px 4px}.modes[hidden]{display: none}.chip{display: inline-flex;align-items: center;justify-content: center;gap: 8px;box-sizing: border-box;min-height: var(--pep-chip-height, 40px);padding: 0 16px;margin: 0;cursor: pointer;outline-offset: 2px;font-family: inherit;font-size: 14px;font-weight: 500;-webkit-tap-highlight-color: transparent;border-radius: var(--pep-chip-radius, var(--ha-button-border-radius, 999px));border: var(--ha-card-border-width, 1px) solid var(--pep-chip-border, var(--ha-card-border-color, var(--divider-color, transparent)));background: var(--pep-chip-bg, var(--ha-card-background, var(--card-background-color, transparent)));color: var(--pep-chip-color, var(--primary-text-color));box-shadow: var(--pep-chip-shadow, var(--ha-card-box-shadow, none));-webkit-backdrop-filter: var(--pep-chip-backdrop, none);backdrop-filter: var(--pep-chip-backdrop, none)}.chip.icon-only{padding: 0;width: var(--pep-chip-height, 40px)}.chip-icon{--mdc-icon-size: 20px;color: var(--pep-chip-icon, inherit)}.chip.active{background: var(--pep-chip-active-bg, var(--pep-chip-bg, var(--ha-card-background, var(--card-background-color, transparent))));color: var(--pep-chip-active-color, var(--primary-text-color));border-color: var(--pep-chip-active-border, var(--primary-color))}.chip.active .chip-icon{color: var(--pep-chip-active-icon, var(--primary-color))}",this._card=m("ha-card",null,t),this._wrap=m("div","wrap",this._card),this._stage=m("div","stage",this._wrap),this._imgDay=m("img","bg day",this._stage),this._imgNight=m("img","bg night",this._stage),this._imgDay.draggable=this._imgNight.draggable=!1,this._layer=m("div","layer",this._stage),this._chips=m("div","modes",t),void 0!==this._cfg.image.fade&&this.style.setProperty("--pep-fade",this._cfg.image.fade+"ms"),this._applyAppearance(),t.addEventListener("keydown",t=>{"Tab"===t.key&&this._card.classList.add("kbd")}),t.addEventListener("pointerdown",()=>this._card.classList.remove("kbd")),this._renderChips(),this._wrap.style.minHeight="120px"}_applyAppearance(){(this._appVars||[]).forEach(t=>this.style.removeProperty(t)),this._appVars=[];const t=(t,e)=>{this.style.setProperty(t,e),this._appVars.push(t)},e=this._cfg.appearance||{};for(const[i,s]of Object.entries(d))for(const[o,n]of Object.entries(s)){const s=e[i]&&e[i][o];null!=s&&t(n,o.endsWith("icon_color")?f(String(s)):String(s))}void 0!==this._cfg.glow_opacity&&t("--pep-glow",Math.round(100*this._cfg.glow_opacity)+"%")}_renderChips(){this._chips.innerHTML="";const t=!1!==this._cfg.mode_bar&&!this._noModes&&this._modes.length>0;if(this._chips.hidden=!t,t)for(const t of this._modes){const e=t.id===this._modeId,i=void 0===t.name?t.icon?"":t.id:t.name||"",s=m("button","chip"+(e?" active":"")+(i?"":" icon-only"),this._chips);s.type="button",s.setAttribute("aria-pressed",String(e)),s.setAttribute("aria-label",i||t.id),t.icon&&(m("ha-icon","chip-icon",s).setAttribute("icon",t.icon),t.icon_color&&s.style.setProperty("--pep-chip-icon",f(t.icon_color)),t.icon_color_active&&s.style.setProperty("--pep-chip-active-icon",f(t.icon_color_active))),i&&(m("span","chip-label",s).textContent=i),s.addEventListener("click",()=>this._setMode(t.id===this._modeId?null:t.id))}}_setMode(t){this._modeId=t;try{localStorage.setItem(this._storageKey,t||"")}catch(t){}this._renderChips(),this._updateAll(!0)}_modeObj(){return this._noModes?c:this._modes.find(t=>t.id===this._modeId)||null}_warnOnce(e){this._warned.has(e)||(this._warned.add(e),console.warn(`${t}: ${e}`))}_init(t,e){if(!(t>0&&e>0))return;this._W=t,this._H=e,this._unit=t/1e3;const i=50*this._unit*this._scale;this._stage.style.width=t+"px",this._stage.style.height=e+"px",this._stage.style.setProperty("--icon",i+"px"),this._stage.style.setProperty("--box",1.6667*i+"px"),this._stage.style.setProperty("--pep-min","8px"),this._stage.style.setProperty("--pep-hit","40px"),this._layer.innerHTML="",this._items=this._cfg.elements.map((t,e)=>this._build(t,{},`elements[${e}]`)),(this._cfg.corners||[]).forEach((t,e)=>{try{this._items.push(new L(this,t))}catch(t){throw new Error(`corners[${e}]: ${t.message}`)}}),this._items.forEach(t=>this._layer.appendChild(t.el)),this._index=new Map,this._seen=new Map,this._ready=!1,this._observe(),this._onResize(),document.fonts&&document.fonts.ready&&document.fonts.ready.then(()=>{this._dirty=!0,this._updateAll(!1)}),this._hass&&(this._updateNight(),this._updateAll(!0))}_build(t,e,i){const s=P[t.type||"spot"];if(!s)throw new Error(`${i}: unknown type "${t.type}" (${Object.keys(P).join(" | ")})`);try{return new s(this,function(t){const e={...t};for(const[t,i]of[["light","entity"],["color","color_on"],["label","name"]])void 0!==e[t]&&(void 0===e[i]&&(e[i]=e[t]),delete e[t]);return e}(t),e)}catch(t){throw new Error(`${i}: ${t.message}`)}}_observe(){if(this._ro&&this._ro.disconnect(),"undefined"==typeof ResizeObserver)return;let t=!1;this._ro=new ResizeObserver(()=>{t||(t=!0,(window.requestAnimationFrame||setTimeout)(()=>{t=!1,this._onResize()}))}),this._ro.observe(this._wrap)}_onResize(){this._W&&(this._k=(this._wrap.clientWidth||this._W)/this._W,this._stage.style.transform=`scale(${this._k})`,this._stage.style.setProperty("--pep-k",String(this._k)),this._wrap.style.minHeight="",this._wrap.style.height=this._H*this._k+"px",this._dirty=!0,this._hass&&this._updateAll(!1))}connectedCallback(){this._W&&(this._observe(),this._onResize())}disconnectedCallback(){this._ro&&this._ro.disconnect()}set hass(t){this._hass=t,this._cfg&&(this._imagesStarted||(this._imagesStarted=!0,this._loadImages()),this._updateNight(),this._updateAll(!1))}_updateAll(e){if(!this._hass||!this._W)return;const i=this._modeObj(),s=s=>{try{s.update(i,e)}catch(e){s._failed||(s._failed=!0,console.error(`${t}:`,e))}},o=!this._ready;if(e||o)this._ready=!0,this._dirty=!0,this._items.forEach(s);else{const t=new Set;for(const[e,i]of this._index){const s=this._hass.states[e];this._seen.get(e)!==s&&(this._seen.set(e,s),i.forEach(e=>t.add(e)))}t.forEach(s)}(this._reindex||e||o)&&this._buildIndex(),this._dirty&&(this._dirty=!1,this._syncCorners())}_buildIndex(){this._reindex=!1,this._index=new Map,this._seen=new Map;for(const t of this._items)for(const e of t.deps)this._index.has(e)||(this._index.set(e,new Set),this._seen.set(e,this._hass.states[e])),this._index.get(e).add(t)}_watchStateIcon(){this._wsi||(this._wsi=!0,customElements.whenDefined("ha-state-icon").then(()=>this._updateAll(!0)))}_syncCorners(){if(!this._cfg.corners_symmetric)return;const t=this._items.filter(t=>t instanceof L&&!t.fixed&&t.visible).map(t=>t.pos);if(t.forEach(t=>{t.style.width="",t.style.height=""}),t.length<2)return;const e=Math.max(...t.map(t=>t.offsetWidth)),i=Math.max(...t.map(t=>t.offsetHeight));t.forEach(t=>{t.style.width=e+"px",t.style.height=i+"px"})}_updateNight(){const t=this._cfg.image;if(!t.night||!t.night_when||!this._hass)return;const e=this._hass.states[t.night_when];this._stage.classList.toggle("night",!!e&&a.includes(e.state))}async _resolveUrl(e){const i=this._hass;try{e.startsWith("media-source://")&&(e=(await i.callWS({type:"media_source/resolve_media",media_content_id:e,expires:604800})).url)}catch(i){console.warn(`${t}: could not resolve ${e}`,i)}return"function"==typeof i.hassUrl&&e.startsWith("/")?i.hassUrl(e):e}async _loadImages(){const t=this._cfg.image,e=await this._resolveUrl(t.day);this._W||(this._imgDay.onload=()=>{if(!this._W)try{this._init(this._imgDay.naturalWidth,this._imgDay.naturalHeight)}catch(t){this._fail(t)}}),this._imgDay.onerror=()=>this._fail(new Error(`cannot load the image: ${t.day}`)),this._imgDay.src=e,t.night&&(this._imgNight.src=await this._resolveUrl(t.night))}_fail(e){console.error(`${t}:`,e);const i=m("div",null,this._wrap);i.style.cssText="position:relative;padding:12px;color:#ff8a80;font:13px monospace",i.textContent=`${t}: ${e.message}`}_bind(t,e){let i=null,s=null,o=!1;const n=()=>clearTimeout(i);t.addEventListener("pointerdown",()=>{o=!1;const t=e("hold");t&&(i=setTimeout(()=>{o=!0,this._runAction(t)},500))}),["pointerup","pointerleave","pointercancel"].forEach(e=>t.addEventListener(e,n)),t.addEventListener("contextmenu",t=>t.preventDefault()),t.addEventListener("click",i=>{if(i.stopPropagation(),i.detail>0&&t.blur(),o)return void(o=!1);const n=e("tap");if(e("double_tap"))return s?(clearTimeout(s),s=null,void this._runAction(e("double_tap"))):void(s=setTimeout(()=>{s=null,n&&this._runAction(n)},250));n&&this._runAction(n)}),t.addEventListener("keydown",t=>{if("Enter"!==t.key&&" "!==t.key)return;t.preventDefault();const i=e("tap");i&&this._runAction(i)})}_runAction(t){const e=this._hass;if(t&&t.action&&"none"!==t.action&&e&&(!t.confirmation||window.confirm(h(t.confirmation)&&t.confirmation.text||"Are you sure?")))switch(t.action){case"more-info":t.entity&&this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t.entity},bubbles:!0,composed:!0}));break;case"toggle":t.entity&&function(t,e){const i=e.split(".")[0],s=(i,s)=>t.callService(i,s,{entity_id:e});switch(i){case"lock":return s("lock",t.states[e]&&"locked"===t.states[e].state?"unlock":"lock");case"cover":return s("cover","toggle");case"button":case"input_button":return s(i,"press");case"scene":case"script":return s(i,"turn_on");default:s("homeassistant","toggle")}}(e,t.entity);break;case"navigate":if(!t.navigation_path)break;t.navigation_replace?history.replaceState(null,"",t.navigation_path):history.pushState(null,"",t.navigation_path),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:!!t.navigation_replace}}));break;case"url":window.open(t.url_path||t.url,"_blank");break;case"call-service":case"perform-action":{const i=t.perform_action||t.service;if(!i)break;const[s,o]=i.split(".");e.callService(s,o,t.data||t.service_data||{},t.target);break}}}getCardSize(){return this._W?Math.ceil(this._H*this._k/50)+2:6}getGridOptions(){return{columns:12,min_columns:6,rows:"auto"}}}const N=`${t}-editor`;async function W(){if(!customElements.get("ha-entity-picker")||!customElements.get("ha-icon-picker"))try{const t=await window.loadCardHelpers(),e=await t.createCardElement({type:"entities",entities:[]});await e.constructor.getConfigElement()}catch(t){}}const D=t=>JSON.parse(JSON.stringify(t)),O=t=>null==t||""===t||Array.isArray(t)&&!t.length;function j(t,e,i){O(i)?delete t[e]:t[e]=i}const F=t=>{const e=String(null==t?"":t).trim();return/^-?\d+(\.\d+)?$/.test(e)?Number(e):e},H=t=>t.map(t=>h(t)?t:{value:t,label:t}),T={text:{}},B={entity:{}},V=(...t)=>({_grid:t}),G=t=>t.flatMap(t=>t._grid||[t]),R={text:(t,e=T)=>({name:t,selector:e,get:e=>e[t],set:(e,i)=>j(e,t,i)}),unit:t=>({name:t,selector:T,get:e=>e[t],set:(e,i)=>j(e,t,F(i))}),entity:t=>R.text(t,B),icon:t=>R.text(t,{icon:{}}),obj:t=>({name:t,selector:{object:{}},get:e=>e[t],set:(e,i)=>{h(i)&&Object.keys(i).length?e[t]=i:delete e[t]}}),num:(t,e={})=>({name:t,selector:{number:{min:e.min,max:e.max,step:e.step||.05,mode:e.mode||"box"}},get:i=>void 0!==i[t]?i[t]:e.def,set:(i,s)=>{null==s||""===s||Number(s)===e.def?delete i[t]:i[t]=Number(s)}}),select:(t,e,i)=>({name:t,selector:{select:{mode:"dropdown",options:H(e)}},get:e=>void 0===e[t]?i:String(e[t]),set:(e,s)=>{s===i||void 0===s?delete e[t]:e[t]=s}}),bool:(t,e=!1)=>({name:t,selector:{boolean:{}},get:i=>void 0===i[t]?e:!!i[t],set:(i,s)=>{!!s===e?delete i[t]:i[t]=!!s}}),multi:(t,e)=>({name:t,selector:{select:{multiple:!0,mode:"dropdown",options:e}},get:e=>e[t]||[],set:(e,i)=>j(e,t,i)}),glow:()=>({name:"glow",selector:{select:{mode:"dropdown",options:H([{value:"default",label:"Default (while active)"},{value:"always",label:"Always"},{value:"off",label:"Off"}])}},get:t=>void 0===t.glow?"default":!1===t.glow?"off":!0===t.glow?"on":String(t.glow),set:(t,e)=>{"default"===e?delete t.glow:t.glow="off"!==e&&e}}),stateColor:()=>({name:"state_color",selector:{select:{mode:"dropdown",options:H([{value:"default",label:"Default"},{value:"on",label:"Colour by state"},{value:"off",label:"Neutral colour"}])}},get:t=>void 0===t.state_color?"default":!1===t.state_color?"off":"on",set:(t,e)=>{"default"===e?delete t.state_color:t.state_color="on"===e}}),nested:(t,e)=>({name:`${t}_${e}`,selector:T,get:i=>(i[t]||{})[e],set:(i,s)=>{const o=i[t]||{};j(o,e,s),Object.keys(o).length?i[t]=o:delete i[t]}}),action:(t,e)=>{const i=t[e]&&t[e].action,s=["default","none","more-info","toggle","navigate"],o=H(s);return i&&!s.includes(i)&&o.push({value:"__keep",label:`${i} (set in YAML)`}),{name:e,selector:{select:{mode:"dropdown",options:o}},get:t=>{const i=t[e]&&t[e].action;return i?s.includes(i)?i:"__keep":"default"},set:(t,i)=>{if("__keep"===i||void 0===i)return;if("default"===i)return void delete t[e];const s={...t[e]||{},action:i};"navigate"!==i&&delete s.navigation_path,t[e]=s}}},path:t=>({name:`${t}_path`,selector:T,get:e=>e[t]&&e[t].navigation_path,set:(e,i)=>{e[t]&&"navigate"===e[t].action&&j(e[t],"navigation_path",i)}})};function K(t){const e=t.when,i=t=>[].concat(t).map(x).join(", ");return void 0===e?{entity:"",state:""}:p(e)?{entity:"",state:x(e)}:Array.isArray(e)&&e.every(p)?{entity:"",state:i(e)}:h(e)&&Object.keys(e).every(t=>"entity"===t||"state"===t)?{entity:e.entity||"",state:void 0===e.state?"":i(e.state)}:null}class U extends HTMLElement{constructor(){super(),this.attachShadow({mode:"open"}),this._config=null,this._hass=null,this._forms={},this._elForms={},this._sel=null,this._open=new Set(["sec:image","sec:elements","sec:plan"]),this._ignoreClickUntil=0,W()}setConfig(t){const e=D(t||{});this._config&&JSON.stringify(e)===JSON.stringify(this._config)||(this._config=e,this._renderAll())}set hass(t){this._hass=t,Object.values(this._forms).flat().forEach(e=>{e.hass=t}),this._planImg&&!this._planImg.src&&this._loadPlanImage()}_emit(){this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:D(this._config)},bubbles:!0,composed:!0}))}_form(t,e,i,s,o={},n={}){const r=document.createElement("ha-form");return r.hass=this._hass,r.schema=e,r.data=i,r.computeLabel=t=>o[t.name]||t.name,r.computeHelper=t=>n[t.name]||"",r.addEventListener("value-changed",t=>{t.stopPropagation(),s(t.detail.value)}),(this._forms[t]=this._forms[t]||[]).push(r),r}_fieldsForm(t,e,i,s,o,n){const r=G(e),a={};return r.forEach(t=>{a[t.name]=t.get(i)}),this._form(t,(t=>t.map(t=>t._grid?{type:"grid",name:"",schema:t._grid.map(t=>({name:t.name,selector:t.selector}))}:{name:t.name,selector:t.selector}))(e),a,t=>{r.forEach(e=>e.set(i,t[e.name],t)),s(t)},o,n)}_btn(t,e,i,s=""){const o=m("button","btn "+s);return o.type="button",e&&m("ha-icon",null,o).setAttribute("icon",e),t&&(m("span",null,o).textContent=t),o.addEventListener("click",t=>{t.preventDefault(),t.stopPropagation(),i(t)}),o}_details(t,e,i,s,o){const n=m("details",o,t);n.open=this._open.has(e),n.addEventListener("toggle",t=>{t.target===n&&(n.open?this._open.add(e):this._open.delete(e))});const r=m("summary",null,n);i&&m("ha-icon",null,r).setAttribute("icon",i);const a=m("span","title",r);return a.textContent=s,{d:n,s:r,t:a,body:m("div","body",n)}}_sub(t,e,i,s){return this._details(t,e,i,s,"sub").body}_tools(t,e,i,{copy:s,redraw:o,onDelete:n}){const r=t=>{const s=i+t;s<0||s>=e.length||([e[i],e[s]]=[e[s],e[i]],this._emit(),o())},a=m("span","tools",t);a.append(this._btn("","mdi:arrow-up",()=>r(-1),"tool"),this._btn("","mdi:arrow-down",()=>r(1),"tool")),s&&a.append(this._btn("","mdi:content-copy",()=>{e.splice(i+1,0,D(e[i])),this._emit(),o()},"tool")),a.append(this._btn("","mdi:delete",()=>{e.splice(i,1),n&&n(),this._emit(),o()},"tool danger"))}_modeIds(){const t=this._config.modes;return!1===t?[]:(Array.isArray(t)&&t.length?t:e).map(t=>t.id)}_modeKind(){const t=this._config.modes;return!1===t?"none":Array.isArray(t)&&t.length?"custom":"default"}_customKeys(){const t=this._config.modes;return Array.isArray(t)?[...new Set(t.map(t=>t.content).filter(t=>t&&!["icon","power","temp"].includes(t)))]:[]}_renderAll(){const t=this.shadowRoot;t.innerHTML="",this._forms={},this._elForms={},m("style",null,t).textContent=":host{display: block}details{border: 1px solid var(--divider-color);border-radius: 12px;margin: 0 0 10px;background: var(--card-background-color, transparent)}summary{cursor: pointer;list-style: none;display: flex;align-items: center;gap: 8px;padding: 12px 14px;font-weight: 500}summary::-webkit-details-marker{display: none}summary::before{content: '▸';display: inline-block;transition: transform .15s}details[open] > summary::before{transform: rotate(90deg)}summary ha-icon{--mdc-icon-size: 20px;color: var(--secondary-text-color);flex: none}.body{padding: 2px 14px 14px}.hint{color: var(--secondary-text-color);font-size: 12px;margin: 4px 0 10px}.toolbar{display: flex;flex-wrap: wrap;gap: 8px;margin: 10px 0 2px}button.btn{display: inline-flex;align-items: center;gap: 6px;padding: 6px 12px;border-radius: 999px;border: 1px solid var(--divider-color);background: transparent;color: var(--primary-text-color);font: inherit;font-size: 13px;cursor: pointer}button.btn ha-icon{--mdc-icon-size: 18px}button.btn:hover{background: var(--secondary-background-color)}button.btn.danger{color: var(--error-color, #db4437)}button.btn.tool{padding: 2px 6px;border-color: transparent}.item{margin: 8px 0}.item.sel{border-color: var(--primary-color)}.item > summary{padding: 8px 10px;font-weight: 400}.item .title{flex: 1;overflow: hidden;text-overflow: ellipsis;white-space: nowrap}.item .tools{display: flex;gap: 0}.item .children{margin-top: 8px;padding-left: 10px;border-left: 2px solid var(--divider-color)}.sub{margin: 10px 0 0;border-style: dashed}.sub > summary{padding: 8px 12px;font-size: 14px}.steprow{display: flex;align-items: center;gap: 4px}.steprow ha-form{flex: 1}.plan{position: relative;user-select: none;-webkit-user-select: none}.plan img{width: 100%;display: block;border-radius: 8px}.marker{position: absolute;width: 24px;height: 24px;margin: -12px 0 0 -12px;border-radius: 50%;box-sizing: border-box;background: var(--primary-color);color: #fff;border: 2px solid #fff;font-size: 11px;line-height: 20px;text-align: center;cursor: grab;touch-action: none;box-shadow: 0 1px 4px rgba(0,0,0,.5)}.marker.sel{background: var(--accent-color, #ff9800);z-index: 2;transform: scale(1.25)}.marker.drag{cursor: grabbing}.readout{font-size: 12px;color: var(--secondary-text-color);margin-top: 6px;min-height: 16px}",this._config.elements=this._config.elements||[],this._bodies={};const e=(e,i,s)=>{this._bodies[e]=this._details(t,"sec:"+e,s,i).body};e("image","Plan image","mdi:image-outline"),e("general","General","mdi:tune-variant"),e("modes","Modes (buttons under the plan)","mdi:gesture-tap-button"),e("elements","Elements","mdi:map-marker-multiple-outline"),e("plan","Plan preview · drag to place","mdi:cursor-move"),this._renderImage(),this._renderGeneral(),this._renderModes(),this._renderElements(),this._renderPlan()}_reset(t){this._forms[t]=[];const e=this._bodies[t];return e.innerHTML="",e}_renderImage(){const t=this._reset("image"),e=this._config.image||(this._config.image={});t.append(this._form("image",[{name:"day",selector:T},{name:"night",selector:T},{name:"night_when",selector:B}],{day:e.day,night:e.night,night_when:e.night_when},t=>{for(const i of["day","night","night_when"])j(e,i,t[i]);this._emit(),this._loadPlanImage()},{day:"Plan image",night:"Night image (optional)",night_when:"Show the night image when this entity is on"},{day:"URL, /local/file.png or media-source://image_upload/…",night_when:"A binary_sensor, input_boolean or sun.sun (below_horizon)"}))}_renderGeneral(){const t=this._reset("general"),e=this._config;t.append(this._fieldsForm("general",[R.num("scale",{min:.2,max:5,step:.05,def:1}),V(R.glow(),R.num("glow_opacity",{min:0,max:1,step:.05,def:.5,mode:"slider"})),R.bool("state_color",!0),V(R.nested("colors","on"),R.nested("colors","off")),R.nested("colors","unavailable")],e,()=>this._emit(),{scale:"Size of icons and texts (1 = default)",glow:"Glow",glow_opacity:"Glow opacity",state_color:"Colour icons by state",colors_on:"Icon colour: on",colors_off:"Icon colour: off",colors_unavailable:"Icon colour: unavailable"},{scale:"1 keeps the default size, 1.5 is 50% bigger, 0.8 is smaller",colors_on:"Empty = from the theme",colors_off:"Empty = from the theme",colors_unavailable:"grey, amber, primary, #hex or var(--x)"})),this._sub(t,"general:adv","mdi:cog-outline","Advanced").append(this._fieldsForm("general",[R.obj("appearance"),R.text("storage_key")],e,()=>this._emit(),{appearance:"Appearance (glass, box, corner, chips)",storage_key:"Storage key"},{appearance:"Colours, borders, radius… of glass, boxes and mode buttons. See the README.",storage_key:"Where the selected mode is remembered. Change it only if two cards share the same image."}))}_renderModes(){const t=this._reset("modes"),i=this._config;t.append(this._form("modes",[{name:"kind",selector:{select:{mode:"dropdown",options:H([{value:"default",label:"Default: Lights · Temperature · Energy"},{value:"custom",label:"Custom modes"},{value:"none",label:"No modes (spots always show their icon)"}])}}}],{kind:this._modeKind()},t=>{t.kind!==this._modeKind()&&("custom"===this._modeKind()&&(this._lastModes=i.modes),"default"===t.kind?delete i.modes:"none"===t.kind?i.modes=!1:i.modes=this._lastModes||D(e),this._emit(),this._renderModes(),this._renderElements())},{kind:"Modes"})),"custom"===this._modeKind()&&(i.modes.forEach((e,i)=>t.append(this._modeItem(e,i))),m("div","toolbar",t).append(this._btn("Add mode","mdi:plus",()=>{i.modes.push({id:`mode${i.modes.length+1}`,name:"New mode",content:"icon"}),this._emit(),this._renderModes(),this._renderElements()})),m("div","hint",t).textContent='A button can have an icon, a name or both. "Spots show" is icon, power, temp or any field name you use in your spots (e.g. humidity).'),this._dmBox=m("div",null,t),this._renderDefaultMode()}_renderDefaultMode(){if(!this._dmBox)return;this._dmBox.innerHTML="";const t=this._config;"none"!==this._modeKind()&&this._dmBox.append(this._form("modes",[{name:"default_mode",selector:{select:{mode:"dropdown",options:H([{value:"none",label:"None"},...this._modeIds()])}}},{name:"mode_bar",selector:{boolean:{}}}],{default_mode:t.default_mode||"none",mode_bar:!1!==t.mode_bar},e=>{"none"===e.default_mode?delete t.default_mode:t.default_mode=e.default_mode,!1===e.mode_bar?t.mode_bar=!1:delete t.mode_bar,this._emit()},{default_mode:"Mode selected at start",mode_bar:"Show the mode buttons"}))}_modesChanged(){this._renderDefaultMode(),this._renderElements()}_modeItem(t,e){const i=this._config,{d:s,s:o,t:n,body:r}=this._details(null,"m"+e,t.icon||"mdi:gesture-tap-button","","item"),a=()=>{n.textContent=`${t.name||""} (${t.id||"?"})`.trim()};a(),this._tools(o,i.modes,e,{redraw:()=>{this._renderModes(),this._renderElements()},onDelete:()=>{i.modes.length||delete i.modes}}),r.append(this._fieldsForm("modes",[V(R.text("id"),R.text("name")),R.icon("icon"),V(R.text("icon_color"),R.text("icon_color_active")),V(R.text("content"),R.select("as",["auto","icon","text"],"auto"))],t,()=>{this._emit(),a(),this._modesChanged()},{id:"Id",name:"Button text",icon:"Button icon",icon_color:"Icon colour",icon_color_active:"Icon colour when active",content:"Spots show",as:"Shown as"},{icon_color:"grey, amber, primary, #hex or var(--x)",content:"icon, power, temp or a field name"}));const l=this._sub(r,`m${e}:adv`,"mdi:cog-outline","Advanced");return this._colorSteps(l,t,"The colour of the values shown by this mode"),s}_colorSteps(t,e,i){t.append(this._form("elements",[{name:"color_scale",selector:{select:{mode:"dropdown",options:H([{value:"default",label:"Default for this content"},{value:"power",label:"Power (W)"},{value:"temp",label:"Temperature (°C)"}])}}}],{color_scale:e.color_scale||"default"},t=>{t.color_scale&&"default"!==t.color_scale?e.color_scale=t.color_scale:delete e.color_scale,this._emit()},{color_scale:"Colour scale"},{color_scale:i})),this._stepsEditor(t,e)}_stepsEditor(t,e){const s=m("div","steps",t),o=(()=>{const t=Array.isArray(e.steps)?e.steps:[];return{rows:t.filter(Array.isArray).map(t=>[t[0],t[1]]),last:t.find(t=>!Array.isArray(t))||""}})(),n=()=>{const t=[...o.rows];o.last&&t.push(o.last),t.length?e.steps=t:delete e.steps,this._emit()},r=t=>{const e=D(i[t]);o.rows=e.filter(Array.isArray),o.last=e.find(t=>!Array.isArray(t))||"",n(),a()},a=()=>{s.innerHTML="",m("div","hint",s).textContent="Custom steps override the colour scale. A value gets the colour of the first step it is below; list them from low to high.",o.rows.forEach((t,e)=>{m("div","steprow",s).append(this._form("elements",[{type:"grid",name:"",schema:[{name:"below",selector:{number:{mode:"box"}}},{name:"color",selector:T}]}],{below:t[0],color:t[1]},e=>{t[0]=void 0===e.below||""===e.below?0:Number(e.below),t[1]=e.color||"",n()},{below:"Below",color:"Colour"}),this._btn("","mdi:delete",()=>{o.rows.splice(e,1),n(),a()},"tool danger"))}),(o.rows.length||o.last)&&s.append(this._form("elements",[{name:"last",selector:T}],{last:o.last},t=>{o.last=t.last||"",n()},{last:"Colour above the last step"}));const t=m("div","toolbar",s);t.append(this._btn("Add step","mdi:plus",()=>{const t=o.rows.length?Number(o.rows[o.rows.length-1][0])+10:10;o.rows.push([t,""]),n(),a()}),this._btn("Start from power","mdi:flash",()=>r("power")),this._btn("Start from temperature","mdi:thermometer",()=>r("temp"))),(o.rows.length||o.last)&&t.append(this._btn("Remove steps","mdi:close",()=>{o.rows=[],o.last="",n(),a()},"danger"))};a()}_node(t){let e=this._config.elements[t[0]];for(let i=1;i<t.length;i++)e=e.children[t[i]];return e}_list(t){return 1===t.length?this._config.elements:this._node(t.slice(0,-1)).children}_renderElements(){const t=this._reset("elements");this._renderElementList(t,this._config.elements,[],null),m("div","hint",t).textContent="Click a plan marker below to select an element, drag it (or click the plan) to place it."}_renderElementList(t,e,i,s){e.forEach((e,s)=>t.append(this._elementItem(e,[...i,s])));const o=m("div","toolbar",t),n=t=>{s&&(s.children=s.children||[]),e.push(t),this._sel=[...i,e.length-1].join("."),this._open.add(this._sel),this._emit(),this._renderElements(),this._drawMarkers()},r=i.length?{}:{at:["50%","50%"]};o.append(this._btn("Spot","mdi:plus",()=>n({...r})),this._btn("Label","mdi:plus",()=>n({type:"label",...r})),this._btn("Group","mdi:plus",()=>n({type:"group",...r,children:[]})))}_summary(t){const e=t.type||"spot";return`${e} · ${t.entity||t.light||t.text||t.icon||("group"===e?`${(t.children||[]).length} items`:"…")}${Array.isArray(t.at)?`  ${t.at[0]}, ${t.at[1]}`:""}`}_elementItem(t,e){const i=e.join("."),s=this._list(e),o=e[e.length-1],n=t.type||"spot",r="label"===n?"mdi:format-text":"group"===n?"mdi:group":"mdi:map-marker",{d:a,s:l,t:c,body:d}=this._details(null,i,r,this._summary(t),"item"+(this._sel===i?" sel":""));return a.dataset.path=i,l.addEventListener("click",()=>this._select(i)),this._tools(l,s,o,{copy:!0,redraw:()=>{this._sel=null,this._renderElements(),this._drawMarkers()}}),this._buildElementForms(d,t,e,c),a}_buildElementForms(t,e,i,s){const o=i.join("."),n=1===i.length,r=e.type||"spot",a=H(this._modeIds()),l=t=>()=>{this._emit(),s.textContent=this._summary(e),t&&this._renderElements(),this._drawMarkers()},c={type:"Type",x:"X (px or %)",y:"Y (px or %)",entity:"Entity",power:"Power sensor (energy mode)",temp:"Temperature sensor (temperature mode)",icon:"Icon",name:"Name (tooltip)",text:"Fixed text",prefix:"Prefix",suffix:"Suffix",layout:"Layout",pitch:"Pitch between centres",gap:"Gap",scale:"Size (1 = default)",glow:"Glow",glow_opacity:"Glow opacity",color_on:"Colour when on",color_off:"Colour when off",anim:"Animation",state_color:"Colour by state",glass:"Glass",box:"Box",border:"Border",padding:"Padding",aspect_ratio:"Aspect ratio",style:"Extra CSS (style)",show_in:"Only in these modes",hide_in:"Hidden in these modes",always:"Always visible (any mode)",tap_action:"On tap",hold_action:"On long press",double_tap_action:"On double tap",tap_action_path:"Tap: path",hold_action_path:"Long press: path",double_tap_action_path:"Double tap: path",icon_off:"Icon when off",icon_template:"Icon from the state",reserve_space:"Keep the space of hidden items",hide_if_empty:"Hide when nothing inside is visible"};for(const t of this._customKeys())c[t]=`${t} (entity of the "${t}" mode)`;const d={pitch:"Centre-to-centre distance of the children",entity:"Shown in the Lights mode",color_on:"grey, amber, primary, #hex or var(--x)",icon_template:"e.g. mdi:weather-{state}",style:"CSS applied to the element, e.g. font-weight: 700. It never moves the point."},h=[R.select("type",["spot","label","group"],"spot")];if(n&&h.push(V({name:"x",selector:T,get:t=>Array.isArray(t.at)?t.at[0]:"",set:(t,e,i)=>{O(i.x)&&O(i.y)?delete t.at:t.at=[F(i.x),F(i.y)]}},{name:"y",selector:T,get:t=>Array.isArray(t.at)?t.at[1]:"",set:()=>{}})),"spot"===r){h.push(R.entity("entity"),R.entity("power"),R.entity("temp"));for(const t of this._customKeys())h.push(R.entity(t));h.push(R.icon("icon"),R.text("name"))}else"label"===r?h.push(R.entity("entity"),R.text("text"),V(R.text("prefix"),R.text("suffix")),R.text("name")):h.push(R.select("layout",["row","column"],"row"),V(R.unit("pitch"),R.unit("gap")));const p=this._fieldsForm("elements",h,e,t=>{const e=void 0!==t.type&&t.type!==r;l(e)()},c,d);this._elForms[o]=p,t.append(p);const u=this._sub(t,`${o}:style`,"mdi:palette-outline","Style"),_=[R.num("scale",{min:.2,max:5,step:.05,def:1})];if("spot"===r&&_.push(V(R.glow(),R.num("glow_opacity",{min:0,max:1,step:.05,def:.5,mode:"slider"})),V(R.text("color_on"),R.text("color_off")),V(R.select("anim",["none","spin","shake","pulse"],"none"),R.stateColor())),_.push(V(R.select("glass",["none","box","circle"],"none"),R.text("aspect_ratio"))),"spot"!==r&&_.push(V(R.bool("box"),R.bool("border"))),_.push(R.text("padding"),R.obj("style")),u.append(this._fieldsForm("elements",_,e,l(!1),c,d)),"spot"===r){const i=this._sub(t,`${o}:states`,"mdi:state-machine","States (on, off, …)");this._statesEditor(i,e,o)}const g=this._sub(t,`${o}:vis`,"mdi:eye-outline","Visibility and actions"),f=[R.multi("show_in",a),R.multi("hide_in",a)];"spot"===r&&f.push(R.bool("always"));const b=["tap_action","hold_action","double_tap_action"];for(const t of b)f.push(R.action(e,t)),e[t]&&"navigate"===e[t].action&&f.push(R.path(t));const y=JSON.stringify(b.map(t=>e[t]&&e[t].action));g.append(this._fieldsForm("elements",f,e,()=>{const t=JSON.stringify(b.map(t=>e[t]&&e[t].action));this._emit(),t!==y&&this._renderElements()},c,d));const v=this._sub(t,`${o}:adv`,"mdi:cog-outline","Advanced");if("spot"===r&&v.append(this._fieldsForm("elements",[R.icon("icon_off"),R.text("icon_template")],e,l(!1),c,d)),"group"===r&&v.append(this._fieldsForm("elements",[R.bool("reserve_space",!0),R.bool("hide_if_empty",!0)],e,l(!1),c,d)),"group"!==r&&this._colorSteps(v,e,"The colour of the value this element shows"),m("div","hint",v).textContent="More options (visible_if, custom conditions…) are available in the code editor.","group"===r){const s=m("div","children",t);this._renderElementList(s,e.children=e.children||[],i,e)}}_statesEditor(t,e,i){const s=m("div","states",t),o=()=>{s.innerHTML="",(e.states||[]).forEach((t,n)=>s.append(this._ruleItem(e,t,n,`${i}:r${n}`,o)));const t=m("div","toolbar",s),n=t=>{(e.states=e.states||[]).push(void 0===t?{}:{when:t}),this._open.add(`${i}:r${e.states.length-1}`),this._emit(),o()};t.append(this._btn("On","mdi:plus",()=>n("on")),this._btn("Off","mdi:plus",()=>n("off")),this._btn("Unavailable","mdi:plus",()=>n("unavailable")),this._btn("Other","mdi:plus",()=>n())),m("div","hint",s).textContent='The first rule that matches wins. Empty fields keep the default look. To test another entity, pick it in "Check another entity".'};o()}_ruleItem(t,e,i,s,o){const{d:n,s:r,t:a,body:l}=this._details(null,s,"mdi:state-machine","","item"),c=K(e),d=()=>{const t=K(e),i=t?`${t.entity?t.entity+" = ":""}${t.state||"any state"}`:"advanced condition",s=[e.icon,e.color,e.anim,e.hidden?"hidden":""].filter(Boolean).join(" · ");a.textContent=`${i}${s?"  →  "+s:""}`};d(),this._tools(r,t.states,i,{redraw:o,onDelete:()=>{t.states.length||delete t.states}});const h=[];c?h.push({name:"entity",selector:B,get:()=>c.entity||void 0,set:()=>{}},{name:"state",selector:T,get:()=>c.state,set:(t,e,i)=>function(t,e,i){const s=String(i||"").split(",").map(t=>t.trim()).filter(Boolean),o=s.length>1?s:s[0];if(e){const i={entity:e};void 0!==o&&(i.state=o),t.when=i}else void 0===o?delete t.when:t.when=o}(t,i.entity,e)}):m("div","hint",l).textContent="This condition is advanced: edit it in the code editor. Its look can be changed here.",h.push(V(R.icon("icon"),R.text("color")),V(R.select("anim",["default","none","spin","shake","pulse"],"default"),R.glow()),R.bool("hidden"));const p=G(h).find(t=>"anim"===t.name);return p.get=t=>void 0===t.anim?"default":null===t.anim?"none":String(t.anim),p.set=(t,e)=>{"default"===e||void 0===e?delete t.anim:t.anim="none"===e?null:e},l.append(this._fieldsForm("elements",h,e,()=>{this._emit(),d()},{entity:"Check another entity (optional)",state:"When the state is",icon:"Icon",color:"Colour",anim:"Animation",glow:"Glow",hidden:"Hide the element"},{state:"One or more states, separated by commas: on, off, unavailable…",color:"grey, amber, primary, #hex or var(--x)"})),n}_renderPlan(){const t=this._reset("plan");m("div","hint",t).textContent="Click a marker to select an element, then drag it or click the plan to place it. Positions keep the unit you used (px or %).",this._planEl=m("div","plan",t),this._planImg=m("img",null,this._planEl),this._planImg.draggable=!1,this._planImg.addEventListener("load",()=>this._drawMarkers()),this._planEl.addEventListener("click",t=>{t.target.classList.contains("marker")||Date.now()<this._ignoreClickUntil||(null!==this._sel?this._setAt(Number(this._sel.split(".")[0]),this._planPct(t)):this._readout("Select an element first."))}),this._readoutEl=m("div","readout",t),this._loadPlanImage()}async _loadPlanImage(){if(!this._planImg)return;const t=this._config.image&&this._config.image.day;if(!t||this._planSrcFor===t)return;if(!this._hass&&t.startsWith("media-source://"))return;this._planSrcFor=t;let e=t;try{t.startsWith("media-source://")&&(e=(await this._hass.callWS({type:"media_source/resolve_media",media_content_id:t,expires:604800})).url)}catch(t){}this._hass&&"function"==typeof this._hass.hassUrl&&e.startsWith("/")&&(e=this._hass.hassUrl(e)),this._planImg.src=e}_readout(t){this._readoutEl&&(this._readoutEl.textContent=t)}_planPct(t){const e=this._planEl.getBoundingClientRect(),i=t=>Math.min(100,Math.max(0,t));return{x:i((t.clientX-e.left)/(e.width||1)*100),y:i((t.clientY-e.top)/(e.height||1)*100)}}_drawMarkers(){if(!this._planEl)return;this._planEl.querySelectorAll(".marker").forEach(t=>t.remove());const t=this._planImg,e=(t,e)=>{if("string"==typeof t&&t.trim().endsWith("%"))return parseFloat(t);const i=parseFloat(t);return isNaN(i)||!e?null:i/e*100};this._config.elements.forEach((i,s)=>{if(!h(i)||!Array.isArray(i.at))return;const o=e(i.at[0],t.naturalWidth),n=e(i.at[1],t.naturalHeight);if(null===o||null===n)return;const r=m("div","marker"+(this._sel&&Number(this._sel.split(".")[0])===s?" sel":""),this._planEl);r.textContent=String(s+1),r.dataset.index=String(s),r.title=this._summary(i),r.style.left=o+"%",r.style.top=n+"%";let a=null;r.addEventListener("pointerdown",t=>{t.preventDefault(),t.stopPropagation();try{r.setPointerCapture(t.pointerId)}catch(t){}this._select(String(s)),a={moved:!1,p:null,x0:t.clientX,y0:t.clientY}}),r.addEventListener("pointermove",t=>{a&&(!a.moved&&Math.hypot(t.clientX-a.x0,t.clientY-a.y0)<4||(a.moved=!0,r.classList.add("drag"),a.p=this._planPct(t),r.style.left=a.p.x+"%",r.style.top=a.p.y+"%",this._readout(`${a.p.x.toFixed(2)}%, ${a.p.y.toFixed(2)}%`)))}),r.addEventListener("pointerup",()=>{const t=a;a=null,r.classList.remove("drag"),t&&t.moved&&t.p&&(this._ignoreClickUntil=Date.now()+400,this._setAt(s,t.p))}),r.addEventListener("pointercancel",()=>{const t=!!a;a=null,t&&this._drawMarkers()})})}_select(t){if(this._sel=t,this._bodies.elements.querySelectorAll("details.item").forEach(e=>e.classList.toggle("sel",e.dataset.path===t)),this._planEl){const e=Number(t.split(".")[0]);this._planEl.querySelectorAll(".marker").forEach(t=>t.classList.toggle("sel",Number(t.dataset.index)===e));const i=this._config.elements[e];i&&this._readout(`Selected: ${this._summary(i)}`)}}_setAt(t,e){const i=this._config.elements[t];if(!i)return;const s=this._planImg,o=Array.isArray(i.at)?i.at:[],n=(t,e,i)=>"number"==typeof t&&i?Math.round(e*i/100):Math.round(100*e)/100+"%";i.at=[n(o[0],e.x,s.naturalWidth),n(o[1],e.y,s.naturalHeight)],this._emit();const r=this._elForms[String(t)];r&&(r.data={...r.data,x:i.at[0],y:i.at[1]});const a=this._bodies.elements.querySelector(`details.item[data-path="${t}"] .title`);a&&(a.textContent=this._summary(i)),this._drawMarkers(),this._readout(`${i.at[0]}, ${i.at[1]}`)}}customElements.get(N)||customElements.define(N,U),customElements.get(t)||customElements.define(t,z),window.customCards=window.customCards||[],window.customCards.push({type:t,name:"Picture Elements PRO",description:"A floor plan with icons, values, groups and modes placed on your own image",preview:!1}),console.info(`%c ${t.toUpperCase()} %c v1.0.0 `,"background:#03a9f4;color:#fff","background:#333;color:#fff");
+
+const TAG = 'picture-elements-pro';
+const CARD_VERSION = '1.1.0';
+
+// Sizes are plan pixels: at scale 1 an icon is 5% and a text 1.9% of the plan width
+// (50 px / 19 px on a plan shown 1000 px wide) and they follow the plan when it is resized.
+const REF_WIDTH = 1000;
+const ICON_PX = 50;
+const FONT_PX = 19;
+const MIN_FONT_PX = 8; // on-screen floors
+const MIN_HIT_PX = 40;
+
+const DEFAULT_MODES = [
+  { id: 'lights', name: 'Lights', icon: 'mdi:lightbulb-group', content: 'icon' },
+  { id: 'temperature', name: 'Temperature', icon: 'mdi:thermometer', content: 'temp' },
+  { id: 'energy', name: 'Energy', icon: 'mdi:flash', content: 'power' },
+];
+
+// colour steps: [[below, colour], ..., colour for everything above]
+const STEP_PRESETS = {
+  power: [[2, '#9e9e9e'], [25, '#81c784'], [75, '#ffca28'], [200, '#ff7043'], [500, '#e53935'], '#b71c1c'],
+  temp: [
+    [5, 'blue'], [10, 'dodgerblue'], [15, 'lightskyblue'], [18, 'bisque'], [21, 'goldenrod'],
+    [24, 'orange'], [28, '#e97451'], [30, 'orangered'], '#b01111',
+  ],
+};
+
+const DEFAULT_COLORS = {
+  on: null,
+  off: 'var(--pep-icon-off, var(--state-icon-color, var(--primary-text-color, white)))',
+  unavailable: 'var(--pep-icon-unavailable, var(--state-unavailable-color, var(--disabled-color, #9e9e9e)))',
+};
+const OFFISH = ['off', 'unavailable', 'unknown', 'idle', 'standby', 'closed', 'locked', 'docked', 'not_home'];
+const UNAVAILABLE = ['unavailable', 'unknown'];
+const TOGGLE_DOMAINS = new Set(['light', 'switch', 'fan', 'input_boolean', 'group', 'humidifier', 'siren']);
+const NIGHT_STATES = ['on', 'below_horizon', 'night'];
+const ENTITY_RE = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+const NO_MODE = { id: '_', content: 'icon' };
+const GLOW_DEFAULT = 0.5;
+
+// card-level `appearance:` -> CSS custom properties on the host
+const APPEARANCE_VARS = {
+  glass: { background: '--pep-glass-bg', border: '--pep-glass-border', radius: '--pep-glass-radius', shadow: '--pep-glass-shadow', blur: '--pep-blur' },
+  box: { background: '--pep-box-bg', radius: '--pep-box-radius' },
+  corner: { background: '--pep-corner-bg' },
+  chips: {
+    background: '--pep-chip-bg', border: '--pep-chip-border', radius: '--pep-chip-radius', color: '--pep-chip-color',
+    icon_color: '--pep-chip-icon', shadow: '--pep-chip-shadow', backdrop: '--pep-chip-backdrop', height: '--pep-chip-height',
+    active_background: '--pep-chip-active-bg', active_border: '--pep-chip-active-border',
+    active_color: '--pep-chip-active-color', active_icon_color: '--pep-chip-active-icon',
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isScalar = (v) => ['string', 'number', 'boolean'].includes(typeof v);
+
+const h = (tag, cls, parent) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+// number = plan pixels (pixels of the image), "12%" = percentage of the given dimension
+const toPx = (v, dim) => {
+  if (v === undefined || v === null || v === '') return 0;
+  if (typeof v === 'string' && v.trim().endsWith('%')) return (dim * parseFloat(v)) / 100;
+  return parseFloat(v) || 0;
+};
+
+// "8" | "4% 2%" | [t, r, b, l] -> css, in plan pixels
+const parsePadding = (v, W) => {
+  if (v === undefined || v === null || v === '') return null;
+  return (Array.isArray(v) ? v : String(v).trim().split(/\s+/)).map((p) => toPx(p, W) + 'px').join(' ');
+};
+
+// HA colour names (red, amber, primary ...) become theme variables
+const HA_COLORS = new Set(['primary', 'accent', 'disabled', 'red', 'pink', 'purple', 'deep-purple', 'indigo', 'blue',
+  'light-blue', 'cyan', 'teal', 'green', 'light-green', 'lime', 'yellow', 'amber', 'orange', 'deep-orange', 'brown',
+  'light-grey', 'grey', 'dark-grey', 'blue-grey', 'black', 'white']);
+function cssColor(c) {
+  if (!c || typeof c !== 'string') return c;
+  const name = c.trim();
+  if (name === 'white' || name === 'black') return `var(--${name}-color, ${name})`;
+  return HA_COLORS.has(name) ? `var(--${name}-color)` : c;
+}
+
+// the variable chain the HA frontend uses for state colours
+function stateColorCss(dom, deviceClass, state, active, fallback) {
+  const a = active ? 'active' : 'inactive';
+  const vars = [];
+  if (deviceClass) vars.push(`--state-${dom}-${deviceClass}-${state}-color`);
+  vars.push(`--state-${dom}-${state}-color`, `--state-${dom}-${a}-color`, `--state-${a}-color`);
+  return vars.reduceRight((acc, v) => `var(${v}, ${acc})`, fallback);
+}
+
+const anyState = (hass) => { for (const k in hass.states) return !!k; return false; };
+
+// style values accept "2%w" / "3%h" (percentage of the image width / height)
+function applyStyle(el, style, dims) {
+  if (!isObj(style)) return;
+  for (const [k, v] of Object.entries(style)) {
+    const prop = k.startsWith('--') ? k : k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+    el.style.setProperty(prop, String(v).replace(/(-?\d*\.?\d+)%([wh])\b/g, (m, n, ax) => `${(dims[ax] * parseFloat(n)) / 100}px`));
+  }
+}
+
+function collectEntities(obj, out = new Set()) {
+  if (typeof obj === 'string') {
+    if (ENTITY_RE.test(obj)) out.add(obj);
+  } else if (Array.isArray(obj)) {
+    obj.forEach((o) => collectEntities(o, out));
+  } else if (isObj(obj)) {
+    Object.values(obj).forEach((o) => collectEntities(o, out));
+  }
+  return out;
+}
+
+// older spellings that still work: light -> entity, color -> color_on, label -> name
+function normalizeAliases(cfg) {
+  const o = { ...cfg };
+  for (const [from, to] of [['light', 'entity'], ['color', 'color_on'], ['label', 'name']]) {
+    if (o[from] === undefined) continue;
+    if (o[to] === undefined) o[to] = o[from];
+    delete o[from];
+  }
+  return o;
+}
+
+// YAML 1.1 turns an unquoted on / off into true / false
+const normState = (v) => (v === true ? 'on' : v === false ? 'off' : String(v));
+
+// "on" | ["a","b"] (any of the states) | {entity?, state?, not?, above?, below?, attribute?} | [{..}, {..}] (all)
+function condMatch(cond, hass, mainId) {
+  if (cond === undefined || cond === null) return true;
+  const mainState = () => (mainId && hass.states[mainId] ? String(hass.states[mainId].state) : undefined);
+  if (isScalar(cond)) return mainState() === normState(cond);
+  if (Array.isArray(cond)) {
+    if (!cond.length) return true;
+    if (cond.every(isScalar)) return cond.map(normState).includes(mainState());
+    return cond.every((c) => condMatch(c, hass, mainId));
+  }
+  const st = hass.states[cond.entity || mainId];
+  if (!st) return false;
+  const v = cond.attribute ? st.attributes[cond.attribute] : st.state;
+  if (cond.state !== undefined && ![].concat(cond.state).map(normState).includes(String(v))) return false;
+  if (cond.not !== undefined && [].concat(cond.not).map(normState).includes(String(v))) return false;
+  const n = parseFloat(v);
+  if (cond.above !== undefined && !(n > cond.above)) return false;
+  if (cond.below !== undefined && !(n < cond.below)) return false;
+  return true;
+}
+
+// colour of a value from a steps list; no steps / non-numeric value = the text colour
+function stepsColor(steps, raw) {
+  if (!Array.isArray(steps) || !steps.length) return 'currentColor';
+  const val = parseFloat(raw);
+  if (isNaN(val)) return 'currentColor';
+  for (const s of steps) {
+    if (!Array.isArray(s)) return s || 'currentColor';
+    if (val < Number(s[0])) return s[1] || 'currentColor';
+  }
+  return 'currentColor';
+}
+
+// the element's own steps, else its colour_scale, else the mode's, else the preset named like the content
+function resolveSteps(cfg, mode, key) {
+  if (cfg.steps) return cfg.steps;
+  if (cfg.color_scale) return STEP_PRESETS[cfg.color_scale];
+  if (mode && mode.steps) return mode.steps;
+  if (mode && mode.color_scale) return STEP_PRESETS[mode.color_scale];
+  return STEP_PRESETS[key];
+}
+
+function fmtState(hass, st) {
+  if (!st || UNAVAILABLE.includes(st.state)) return '–';
+  if (typeof hass.formatEntityState === 'function') {
+    try { return hass.formatEntityState(st); } catch (e) { /* fall through */ }
+  }
+  const u = st.attributes && st.attributes.unit_of_measurement;
+  return u ? `${st.state} ${u}` : st.state;
+}
+
+// translucent glow (--pep-glow). glow: 'on' (default, while active) | 'always' | false | "--css-var" | css filter
+const GLOW = `drop-shadow(0 0 calc(var(--icon) * 0.25) color-mix(in srgb, currentColor var(--pep-glow, ${GLOW_DEFAULT * 100}%), transparent))`;
+function glowCss(g, on) {
+  if (g === 'always') return GLOW;
+  if (g === 'on' || g === true) return on ? GLOW : 'none';
+  if (typeof g === 'string' && g !== 'off') return !on ? 'none' : g.startsWith('--') ? `var(${g})` : g;
+  return 'none';
+}
+
+function visibleIn(cfg, mode) {
+  if (cfg.show_in && (!mode || !cfg.show_in.includes(mode.id))) return false;
+  return !(cfg.hide_in && mode && cfg.hide_in.includes(mode.id));
+}
+
+// text never smaller than MIN_FONT_PX on screen; `style: {font-size}` wins over the computed size
+const fontCss = (size) => `max(${size}px, calc(var(--pep-min, 0px) / var(--pep-k, 1)))`;
+const hasUserFont = (c) => !!(c.style && (c.style['font-size'] !== undefined || c.style.fontSize !== undefined));
+
+const hash = (s) => {
+  let x = 5381;
+  for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0;
+  return (x >>> 0).toString(36);
+};
+
+// like the HA frontend: some domains have no "toggle" service
+function toggleEntity(hass, id) {
+  const dom = id.split('.')[0];
+  const call = (d, s) => hass.callService(d, s, { entity_id: id });
+  switch (dom) {
+    case 'lock': return call('lock', hass.states[id] && hass.states[id].state === 'locked' ? 'unlock' : 'lock');
+    case 'cover': return call('cover', 'toggle');
+    case 'button':
+    case 'input_button': return call(dom, 'press');
+    case 'scene':
+    case 'script': return call(dom, 'turn_on');
+    default: return call('homeassistant', 'toggle');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Elements. Every element knows the entities it depends on (`deps`): the card only
+// updates an element when one of those changes, or when the mode changes.
+// ---------------------------------------------------------------------------
+class Item {
+  constructor(card, cfg, opts) {
+    this.card = card;
+    this.cfg = cfg;
+    this.opts = opts || {};
+    this.mainId = cfg.entity || null;
+    this.visIds = cfg.visible_if ? [...collectEntities(cfg.visible_if)] : [];
+    this.deps = this.visIds;
+    this.depKey = this.visIds.join('|');
+    this.visible = false;
+    this.vclass = '';
+    this.sig = '';
+    // size multiplier: card scale x group scale x own scale
+    const base = this.opts.scale !== undefined ? this.opts.scale : card._scale;
+    this.s = base * (Number(cfg.scale) > 0 ? Number(cfg.scale) : 1);
+  }
+
+  iconPx() { return ICON_PX * this.card._unit * this.s; }
+
+  fontPx() { return FONT_PX * this.card._unit * this.s; }
+
+  dims() { return { w: this.card._W, h: this.card._H }; }
+
+  place(el) {
+    if (this.opts.inGroup) return;
+    const at = this.cfg.at;
+    if (!Array.isArray(at) || at.length !== 2) throw new Error(`${this.cfg.type || 'spot'}: "at: [x, y]" is required outside a group`);
+    el.style.left = toPx(at[0], this.card._W) + 'px';
+    el.style.top = toPx(at[1], this.card._H) + 'px';
+  }
+
+  // glass look, padding and aspect ratio; defaultPad is used for glass / bordered / boxed elements
+  boxStyle(el, defaultPad) {
+    const c = this.cfg;
+    if (c.glass) el.classList.add('glass', c.glass === 'circle' ? 'glass-circle' : 'glass-box');
+    const pad = parsePadding(c.padding, this.card._W);
+    if (pad) el.style.padding = pad;
+    else if (defaultPad && ((c.glass && c.glass !== 'circle') || c.border || c.box)) el.style.padding = defaultPad;
+    if (c.aspect_ratio) el.style.aspectRatio = String(c.aspect_ratio).replace(':', '/');
+  }
+
+  interactive() {
+    this.pos.setAttribute('role', 'button');
+    this.pos.tabIndex = 0;
+    this.card._bind(this.pos, (kind) => this.action(kind));
+  }
+
+  setAria(text) {
+    if (!text || this.pos.getAttribute('aria-label') === text) return;
+    this.pos.setAttribute('aria-label', text);
+    this.pos.title = text;
+  }
+
+  setVisible(v) {
+    this.visible = v;
+    const cls = v ? '' : this.opts.reserve ? 'ghost' : 'hidden';
+    if (cls === this.vclass) return;
+    if (this.vclass) this.pos.classList.remove(this.vclass);
+    if (cls) this.pos.classList.add(cls);
+    this.vclass = cls;
+  }
+
+  isShown() { return this.visible; }
+
+  isVisible(mode) {
+    return visibleIn(this.cfg, mode) && (!this.cfg.visible_if || condMatch(this.cfg.visible_if, this.card._hass, this.mainId));
+  }
+
+  setDeps(ids) {
+    const key = ids.join('|');
+    if (key === this.depKey) return;
+    this.depKey = key;
+    this.deps = ids;
+    this.card._reindex = true;
+  }
+
+  unavailableColor() { return cssColor(this.card._colors.unavailable); }
+
+  warnMissing(id) {
+    if (id && anyState(this.card._hass)) this.card._warnOnce(`entity not found: ${id}`);
+  }
+}
+
+// --- Spot: a point showing the icon of `entity`, a value of another entity, or another entity's icon
+class Spot extends Item {
+  constructor(card, cfg, opts) {
+    super(card, cfg, opts);
+    this.ruleIds = cfg.states ? [...collectEntities(cfg.states)] : [];
+    this.cur = null;
+    this.pos = h('div', 'pos');
+    this.anim = h('div', 'anim', this.pos);
+    const ip = this.iconPx();
+    this.pos.style.setProperty('--icon', ip + 'px');
+    this.pos.style.setProperty('--box', ip * 1.6667 + 'px');
+    this.boxStyle(this.anim);
+    applyStyle(this.anim, cfg.style, this.dims());
+    this.place(this.pos);
+    if (opts.inGroup && opts.pitch) this.pos.style[opts.vertical ? 'height' : 'width'] = opts.pitch + 'px';
+    this.interactive();
+    this.el = this.pos;
+  }
+
+  // -> { key, as } | null. key: 'icon' or a spot field (power, temp, humidity...); as: 'icon' | 'text'
+  contentFor(mode) {
+    const c = this.cfg;
+    if (!this.isVisible(mode)) return null;
+    const hasIcon = !!(this.mainId || c.icon);
+    if (c.always) return hasIcon ? { key: 'icon', as: 'icon' } : null;
+    if (!mode) return null;
+    const key = mode.content || 'icon';
+    if (key === 'icon') return hasIcon ? { key, as: 'icon' } : null;
+    return c[key] ? { key, as: mode.as || 'text' } : null;
+  }
+
+  update(mode, force) {
+    if (force) this.sig = '';
+    const content = this.contentFor(mode);
+    if (!content) {
+      this.cur = null;
+      this.sig = '';
+      this.setDeps(this.visIds);
+      return this.setVisible(false);
+    }
+    if (content.as === 'icon') this.renderIcon(content);
+    else this.renderValue(content, mode);
+  }
+
+  ensureIcon() {
+    if (!this.iconBox) this.iconBox = h('div', 'icon', this.anim);
+    const defined = !!customElements.get('ha-state-icon');
+    if (!this.iconEl || (this.iconEl.localName === 'ha-state-icon') !== defined) {
+      if (this.iconEl) this.iconEl.remove();
+      this.iconEl = document.createElement(defined ? 'ha-state-icon' : 'ha-icon');
+      this.iconBox.appendChild(this.iconEl);
+      if (!defined) this.card._watchStateIcon();
+    }
+    return this.iconBox;
+  }
+
+  ensureVal() {
+    if (!this.val) {
+      this.val = h('span', 'val', this.anim);
+      if (!hasUserFont(this.cfg)) this.val.style.fontSize = fontCss(this.fontPx());
+    }
+    return this.val;
+  }
+
+  // icon_template: "wi:{state}"
+  templateIcon(state) {
+    return this.cfg.icon_template ? this.cfg.icon_template.replace('{state}', state) : undefined;
+  }
+
+  renderIcon(content) {
+    const { _hass: hass } = this.card;
+    const c = this.cfg;
+    const id = content.key === 'icon' ? this.mainId : c[content.key];
+    const st = id ? hass.states[id] : null;
+    const missing = !!id && !st && anyState(hass);
+    if (missing) this.warnMissing(id);
+
+    let rule = null;
+    for (const r of c.states || []) {
+      if (condMatch(r.when, hass, id)) { rule = r; break; }
+    }
+    this.cur = { key: content.key, as: 'icon', id, rule };
+    this.setDeps([...this.visIds, ...this.ruleIds, ...(id ? [id] : [])]);
+    if (rule && rule.hidden) {
+      this.sig = '';
+      return this.setVisible(false);
+    }
+    this.setVisible(true);
+
+    const unavailable = !!st && UNAVAILABLE.includes(st.state);
+    const on = !!st && !unavailable && !OFFISH.includes(st.state);
+    const colors = this.card._colors;
+    const stateColor = c.state_color !== undefined ? c.state_color !== false : this.card._cfg.state_color !== false;
+    const onColor = cssColor(c.color_on) || cssColor(colors.on)
+      || stateColorCss(id ? id.split('.')[0] : '', st && st.attributes.device_class, st && st.state, true, '#ffc107');
+    const offColor = cssColor(c.color_off) || cssColor(colors.off);
+    const rgb = on && stateColor && !c.color_on && st.attributes.rgb_color;
+
+    let color;
+    if (missing) color = 'var(--error-color, #db4437)';
+    else if (rule && rule.color) color = cssColor(rule.color);
+    else if (unavailable) color = this.unavailableColor();
+    else if (!st) color = cssColor(c.color_on) || offColor;
+    else if (on && (stateColor || c.color_on)) color = rgb ? `rgb(${rgb.join(',')})` : onColor;
+    else color = offColor;
+
+    let glow = rule && 'glow' in rule ? rule.glow : c.glow !== undefined ? c.glow : this.card._cfg.glow;
+    if (glow === undefined) glow = 'on';
+    const filter = unavailable ? 'none' : glowCss(glow, on);
+    const glowPct = c.glow_opacity !== undefined ? Math.round(c.glow_opacity * 100) + '%' : '';
+
+    let icon = rule && rule.icon;
+    if (!icon && st) icon = this.templateIcon(st.state);
+    if (!icon) icon = (on ? c.icon : c.icon_off || c.icon) || undefined;
+    if (missing) icon = 'mdi:help-circle-outline';
+    const anim = unavailable ? '' : rule && 'anim' in rule ? rule.anim || '' : on ? c.anim || '' : '';
+    const name = c.name || (missing ? `Entity not found: ${id}` : st && st.attributes.friendly_name) || id || c.icon;
+
+    // nothing visible changed (e.g. only the brightness): leave the DOM alone
+    const sig = `i|${icon}|${color}|${filter}|${glowPct}|${anim}|${name}|${st ? st.state : ''}|${st ? st.attributes.icon : ''}`;
+    if (sig === this.sig) return;
+    this.sig = sig;
+    this.card._dirty = true;
+
+    const box = this.ensureIcon();
+    if (this.val) this.val.style.display = 'none';
+    box.className = 'icon' + (anim ? ' fx-' + anim : '');
+    box.style.display = '';
+    box.style.color = color;
+    box.style.filter = filter;
+    if (glowPct) box.style.setProperty('--pep-glow', glowPct); else box.style.removeProperty('--pep-glow');
+    if (this.iconEl.localName === 'ha-state-icon') {
+      this.iconEl.hass = hass;
+      this.iconEl.stateObj = st || undefined;
+      this.iconEl.icon = icon;
+    } else {
+      this.iconEl.setAttribute('icon', icon || (st && st.attributes.icon) || 'mdi:help-circle-outline');
+    }
+    this.setAria(name);
+  }
+
+  renderValue(content, mode) {
+    const { _hass: hass } = this.card;
+    const c = this.cfg;
+    const id = c[content.key];
+    const st = hass.states[id];
+    if (!st) this.warnMissing(id);
+    this.cur = { key: content.key, as: 'text', id, rule: null };
+    this.setDeps([...this.visIds, id]);
+    this.setVisible(true);
+
+    const text = fmtState(hass, st);
+    const color = st && UNAVAILABLE.includes(st.state) ? this.unavailableColor() : stepsColor(resolveSteps(c, mode, content.key), st && st.state);
+    const name = c.name || (st && st.attributes.friendly_name) || id;
+    const sig = `v|${text}|${color}|${name}`;
+    if (sig === this.sig) return;
+    this.sig = sig;
+    this.card._dirty = true;
+
+    const val = this.ensureVal();
+    if (this.iconBox) this.iconBox.style.display = 'none';
+    val.style.display = '';
+    val.textContent = text;
+    val.style.color = color;
+    this.setAria(name);
+  }
+
+  action(kind) {
+    const cur = this.cur;
+    if (!cur) return null;
+    if (cur.as === 'text') return kind === 'tap' && cur.id ? { action: 'more-info', entity: cur.id } : null;
+    const a = (cur.rule && cur.rule[kind + '_action']) || this.cfg[kind + '_action'];
+    if (a) return { entity: cur.id, ...a };
+    if (!cur.id) return null;
+    if (kind === 'hold') return { action: 'more-info', entity: cur.id };
+    if (kind !== 'tap') return null;
+    return { action: TOGGLE_DOMAINS.has(cur.id.split('.')[0]) ? 'toggle' : 'more-info', entity: cur.id };
+  }
+}
+
+// --- Label: a text or value, with optional colour steps and a coloured dot
+class Label extends Item {
+  constructor(card, cfg, opts) {
+    super(card, cfg, opts);
+    this.pos = h('div', 'pos');
+    this.anim = h('div', 'anim', this.pos);
+    this.val = h('span', 'val', this.anim);
+    const fs = this.fontPx();
+    if (!hasUserFont(cfg)) this.val.style.fontSize = fontCss(fs);
+    if (cfg.border) this.anim.style.border = `${Math.max(1, card._W * 0.002)}px solid currentColor`;
+    if (cfg.box) this.anim.classList.add('box');
+    else if (cfg.border) this.anim.classList.add('rounded');
+    this.boxStyle(this.anim, `${fs * 0.6}px ${fs * 1.1}px`);
+    applyStyle(this.anim, cfg.style, this.dims());
+    this.place(this.pos);
+    if (opts.inGroup && opts.pitch) this.pos.style[opts.vertical ? 'height' : 'width'] = opts.pitch + 'px';
+    this.interactive();
+    this.el = this.pos;
+  }
+
+  update(mode, force) {
+    if (force) this.sig = '';
+    const c = this.cfg;
+    const vis = this.isVisible(mode);
+    this.setDeps(vis && c.entity ? [...this.visIds, c.entity] : this.visIds);
+    this.setVisible(vis);
+    if (!vis) { this.sig = ''; return; }
+
+    const hass = this.card._hass;
+    const st = c.entity ? hass.states[c.entity] : null;
+    if (c.entity && !st) this.warnMissing(c.entity);
+    const steps = c.steps || STEP_PRESETS[c.color_scale];
+    const color = st && UNAVAILABLE.includes(st.state) ? this.unavailableColor() : stepsColor(steps, st && st.state);
+    const text = c.dot ? c.text || '' : (c.prefix || '') + (c.text && !st ? c.text : st ? fmtState(hass, st) : '') + (c.suffix || '');
+    const name = c.name || (st && st.attributes.friendly_name) || c.text || c.entity;
+    const sig = `${text}|${color}|${name}`;
+    if (sig === this.sig) return;
+    this.sig = sig;
+    this.card._dirty = true;
+
+    if (c.dot) {
+      this.val.textContent = text + ' ';
+      const dot = h('span', null, this.val);
+      dot.textContent = '●';
+      dot.style.cssText = `color:${color};font-size:${c.dot_size || '2em'};vertical-align:-0.1em`;
+    } else {
+      this.val.textContent = text;
+      this.val.style.color = color;
+    }
+    if (c.border && !(c.style && c.style['border-color'])) this.anim.style.borderColor = color;
+    this.setAria(name);
+  }
+
+  action(kind) {
+    const c = this.cfg;
+    if (c[kind + '_action']) return { entity: c.entity, ...c[kind + '_action'] };
+    return kind === 'tap' && c.entity ? { action: 'more-info', entity: c.entity } : null;
+  }
+}
+
+// builds the children of a group / corner
+function buildChildren(card, owner, cfg, opts, where) {
+  return (cfg.children || []).map((child, i) => {
+    const it = card._build(child, { inGroup: true, scale: owner.s, ...opts }, `${where}.children[${i}]`);
+    it.el.classList.add('in-group');
+    owner.pos.appendChild(it.el);
+    return it;
+  });
+}
+
+// updates the children and hides the container when none of them is visible
+function updateContainer(owner, mode, force) {
+  let show = owner.isVisible(mode);
+  let deps = owner.visIds;
+  if (show) {
+    owner.children.forEach((c) => c.update(mode, force));
+    if (owner.cfg.hide_if_empty !== false && !owner.children.some((c) => c.isShown())) show = false;
+    deps = [...new Set([...owner.visIds, ...owner.children.flatMap((c) => c.deps)])];
+  }
+  owner.setDeps(deps);
+  if (show !== owner.visible) owner.card._dirty = true;
+  owner.visible = show;
+  owner.pos.classList.toggle('hidden', !show);
+}
+
+// --- Group: elements laid out together, `pitch` (centre to centre) or `gap` apart
+class Group extends Item {
+  constructor(card, cfg, opts) {
+    super(card, cfg, opts);
+    const vertical = cfg.layout === 'column';
+    const { _W: W, _H: H } = card;
+    this.pos = h('div', 'group ' + (vertical ? 'col' : 'row') + (opts.inGroup ? ' in-group' : ''));
+    if (cfg.name) { this.pos.setAttribute('role', 'group'); this.pos.setAttribute('aria-label', cfg.name); }
+    this.place(this.pos);
+    this.pos.style.gap = toPx(cfg.gap, vertical ? H : W) + 'px';
+    if (cfg.box) this.pos.classList.add('box');
+    this.boxStyle(this.pos, `${W * 0.012}px ${W * 0.02}px`);
+    applyStyle(this.pos, cfg.style, this.dims());
+    const pitch = cfg.pitch !== undefined ? toPx(cfg.pitch, vertical ? H : W) : null;
+    this.children = buildChildren(card, this, cfg, { vertical, pitch, reserve: cfg.reserve_space !== false }, 'group');
+    this.el = this.pos;
+  }
+
+  update(mode, force) { updateContainer(this, mode, force); }
+}
+
+// --- Corner: a box attached to a corner of the plan
+class Corner extends Item {
+  constructor(card, cfg) {
+    super(card, cfg, {});
+    const { _W: W, _H: H } = card;
+    const where = cfg.position || 'bottom-left';
+    if (!['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(where)) {
+      throw new Error(`corners: position "${where}" is not valid (top-left | top-right | bottom-left | bottom-right)`);
+    }
+    const row = cfg.layout === 'row';
+    this.pos = h('div', 'corner corner-' + where);
+    if (cfg.name) { this.pos.setAttribute('role', 'group'); this.pos.setAttribute('aria-label', cfg.name); }
+    this.pos.style.flexDirection = row ? 'row' : 'column';
+    this.pos.style.gap = toPx(cfg.gap, row ? W : H) + 'px';
+    this.pos.style.padding = parsePadding(cfg.padding, W) || `${W * 0.01}px ${W * 0.018}px`;
+    if (cfg.aspect_ratio) this.pos.style.aspectRatio = String(cfg.aspect_ratio).replace(':', '/');
+    const shared = card._cfg.corners_size || {};
+    const cw = cfg.width !== undefined ? cfg.width : shared.width;
+    const ch = cfg.height !== undefined ? cfg.height : shared.height;
+    this.fixed = cw !== undefined || ch !== undefined;
+    if (cw !== undefined) this.pos.style.width = toPx(cw, W) + 'px';
+    if (ch !== undefined) this.pos.style.height = toPx(ch, H) + 'px';
+    this.pos.style.setProperty('--r', (toPx(cfg.radius, W) || W * 0.02) + 'px');
+    this.children = buildChildren(card, this, cfg, { vertical: !row, pitch: null, reserve: false }, 'corners[]');
+    applyStyle(this.pos, cfg.style, this.dims());
+    this.el = this.pos;
+  }
+
+  update(mode, force) { updateContainer(this, mode, force); }
+}
+
+const ELEMENT_TYPES = { spot: Spot, label: Label, group: Group };
+
+// ---------------------------------------------------------------------------
+// Card
+// ---------------------------------------------------------------------------
+const STYLES = `
+  :host { display: block; }
+  ha-card { overflow: hidden; position: relative; }
+  .wrap { position: relative; width: 100%; overflow: hidden; }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+        user-select: none; -webkit-user-drag: none; transition: opacity var(--pep-fade, 600ms) ease; }
+  .bg.night { opacity: 0; }
+  .stage.night .bg.night { opacity: 1; }
+  .stage.night .bg.day { opacity: 0; }
+  .layer { position: absolute; inset: 0; }
+
+  /* .pos anchors the point and is never transformed; .anim takes the user's transform */
+  .pos { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex;
+         align-items: center; justify-content: center; cursor: pointer; outline: none; user-select: none;
+         -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .pos::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+                 width: max(100%, calc(var(--pep-hit, 40px) / var(--pep-k, 1)));
+                 height: max(100%, calc(var(--pep-hit, 40px) / var(--pep-k, 1))); }
+  .kbd .pos:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .pos.hidden, .group.hidden, .corner.hidden { display: none; }
+  .pos.ghost { visibility: hidden; }
+  .anim { display: flex; align-items: center; justify-content: center; transform-origin: center;
+          font-weight: 500; line-height: 1; white-space: nowrap; }
+  .icon { width: var(--box); height: var(--box); display: flex; align-items: center; justify-content: center;
+          --mdc-icon-size: var(--icon); }
+
+  .group { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; width: max-content; }
+  .group.row { flex-direction: row; }
+  .group.col { flex-direction: column; }
+  .in-group { position: relative !important; left: auto !important; top: auto !important; transform: none !important; }
+  .group.row > .pos { min-width: var(--box); min-height: var(--box); }
+
+  /* glass and boxes come from the theme; screen-px values are divided by the scale to stay constant */
+  .glass { box-sizing: border-box;
+           background: var(--pep-glass-bg, radial-gradient(circle at 30% 22%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 38%), linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.05)));
+           border: calc(var(--ha-card-border-width, 1px) / var(--pep-k, 1)) solid var(--pep-glass-border, var(--ha-card-border-color, var(--divider-color, rgba(255,255,255,.18))));
+           box-shadow: var(--pep-glass-shadow, var(--ha-card-box-shadow, none));
+           -webkit-backdrop-filter: blur(calc(var(--pep-blur, 10px) / var(--pep-k, 1))) saturate(1.3);
+           backdrop-filter: blur(calc(var(--pep-blur, 10px) / var(--pep-k, 1))) saturate(1.3); }
+  .glass-circle { border-radius: 50%; }
+  .glass-box { border-radius: calc(var(--pep-glass-radius, var(--ha-card-border-radius, 12px)) / var(--pep-k, 1)); }
+  .box, .rounded { box-sizing: border-box; border-radius: calc(var(--pep-box-radius, var(--ha-card-border-radius, 12px)) / var(--pep-k, 1)); }
+  .box { background: var(--pep-box-bg, var(--ha-card-background, var(--card-background-color, rgba(30,30,30,.7)))); }
+
+  .corner { position: absolute; z-index: 1; display: flex; align-items: center; justify-content: center;
+            width: max-content; box-sizing: border-box;
+            background: var(--pep-corner-bg, var(--ha-card-background, var(--card-background-color, rgba(30,30,30,.7))));
+            -webkit-backdrop-filter: blur(calc(8px / var(--pep-k, 1))); backdrop-filter: blur(calc(8px / var(--pep-k, 1))); }
+  .corner-bottom-left  { left: 0;  bottom: 0; border-top-right-radius: var(--r); }
+  .corner-bottom-right { right: 0; bottom: 0; border-top-left-radius: var(--r); }
+  .corner-top-left     { left: 0;  top: 0;    border-bottom-right-radius: var(--r); }
+  .corner-top-right    { right: 0; top: 0;    border-bottom-left-radius: var(--r); }
+
+  @keyframes pep-spin { to { transform: rotate(360deg); } }
+  @keyframes pep-shake { 0%, 100% { transform: rotate(-15deg); } 50% { transform: rotate(15deg); } }
+  @keyframes pep-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: .75; } }
+  .fx-spin  { animation: pep-spin 1.5s linear infinite; }
+  .fx-shake { animation: pep-shake 2s ease-out infinite; }
+  .fx-pulse { animation: pep-pulse 1.6s ease-in-out infinite; }
+
+  /* mode buttons: theme look, every part overridable with appearance.chips or --pep-chip-* */
+  .modes { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 4px 4px; }
+  .modes[hidden] { display: none; }
+  .chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
+          min-height: var(--pep-chip-height, 40px); padding: 0 16px; margin: 0; cursor: pointer; outline-offset: 2px;
+          font-family: inherit; font-size: 14px; font-weight: 500; -webkit-tap-highlight-color: transparent;
+          border-radius: var(--pep-chip-radius, var(--ha-button-border-radius, 999px));
+          border: var(--ha-card-border-width, 1px) solid var(--pep-chip-border, var(--ha-card-border-color, var(--divider-color, transparent)));
+          background: var(--pep-chip-bg, var(--ha-card-background, var(--card-background-color, transparent)));
+          color: var(--pep-chip-color, var(--primary-text-color));
+          box-shadow: var(--pep-chip-shadow, var(--ha-card-box-shadow, none));
+          -webkit-backdrop-filter: var(--pep-chip-backdrop, none); backdrop-filter: var(--pep-chip-backdrop, none); }
+  .chip.icon-only { padding: 0; width: var(--pep-chip-height, 40px); }
+  .chip-icon { --mdc-icon-size: 20px; color: var(--pep-chip-icon, inherit); }
+  .chip.active { background: var(--pep-chip-active-bg, var(--pep-chip-bg, var(--ha-card-background, var(--card-background-color, transparent))));
+                 color: var(--pep-chip-active-color, var(--primary-text-color));
+                 border-color: var(--pep-chip-active-border, var(--primary-color)); }
+  .chip.active .chip-icon { color: var(--pep-chip-active-icon, var(--primary-color)); }
+`;
+
+class PictureElementsPro extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._items = [];
+    this._index = new Map(); // entity -> top-level elements that depend on it
+    this._seen = new Map(); // entity -> the state object the elements were last drawn with
+    this._warned = new Set();
+    this._k = 1;
+    this._W = 0;
+    this._H = 0;
+    this._modeId = null;
+    this._hass = null;
+    this._ro = null;
+    this._dirty = false;
+    this._reindex = false;
+    this._ready = false;
+  }
+
+  static getStubConfig() {
+    return { image: { day: '/local/floorplan.png' }, elements: [] };
+  }
+
+  static async getConfigElement() {
+    await loadHaComponents();
+    return document.createElement(EDITOR_TAG);
+  }
+
+  setConfig(config) {
+    if (!config || !isObj(config.image) || !config.image.day) {
+      throw new Error('image.day is required (URL, /local/... or media-source://...)');
+    }
+    if (config.elements === undefined) config = { ...config, elements: [] };
+    if (!Array.isArray(config.elements)) throw new Error('elements must be a list');
+    this._cfg = config;
+    this._scale = Number(config.scale) > 0 ? Number(config.scale) : 1;
+    this._noModes = config.modes === false;
+    this._modes = this._noModes ? [] : Array.isArray(config.modes) && config.modes.length ? config.modes : DEFAULT_MODES;
+    this._colors = { ...DEFAULT_COLORS, ...(config.colors || {}) };
+    // the mode is remembered per image, so two cards on a page never share it
+    this._storageKey = 'pep:' + (config.storage_key || `${location.pathname}:${hash(String(config.image.day))}`);
+
+    let saved = null;
+    try { saved = localStorage.getItem(this._storageKey); } catch (e) { /* storage not available */ }
+    const valid = (id) => id && this._modes.some((m) => m.id === id);
+    const def = valid(config.default_mode) ? config.default_mode : null;
+    if (this._noModes || saved === '') this._modeId = null;
+    else this._modeId = saved !== null && valid(saved) ? saved : def;
+
+    this._W = 0;
+    this._imagesStarted = false;
+    this._renderShell();
+    if (Array.isArray(config.image.size) && config.image.size.length === 2) {
+      this._init(Number(config.image.size[0]), Number(config.image.size[1]));
+    }
+  }
+
+  _renderShell() {
+    const root = this.shadowRoot;
+    root.innerHTML = '';
+    h('style', null, root).textContent = STYLES;
+    this._card = h('ha-card', null, root);
+    this._wrap = h('div', 'wrap', this._card);
+    this._stage = h('div', 'stage', this._wrap);
+    this._imgDay = h('img', 'bg day', this._stage);
+    this._imgNight = h('img', 'bg night', this._stage);
+    this._imgDay.draggable = this._imgNight.draggable = false;
+    this._layer = h('div', 'layer', this._stage);
+    this._chips = h('div', 'modes', root);
+    if (this._cfg.image.fade !== undefined) this.style.setProperty('--pep-fade', this._cfg.image.fade + 'ms');
+    this._applyAppearance();
+    // the keyboard focus ring shows after Tab only, never after a mouse / touch tap
+    root.addEventListener('keydown', (e) => { if (e.key === 'Tab') this._card.classList.add('kbd'); });
+    root.addEventListener('pointerdown', () => this._card.classList.remove('kbd'));
+    this._renderChips();
+    this._wrap.style.minHeight = '120px';
+  }
+
+  _applyAppearance() {
+    (this._appVars || []).forEach((v) => this.style.removeProperty(v));
+    this._appVars = [];
+    const set = (name, value) => { this.style.setProperty(name, value); this._appVars.push(name); };
+    const ap = this._cfg.appearance || {};
+    for (const [group, map] of Object.entries(APPEARANCE_VARS)) {
+      for (const [key, cssVar] of Object.entries(map)) {
+        const v = ap[group] && ap[group][key];
+        if (v !== undefined && v !== null) set(cssVar, key.endsWith('icon_color') ? cssColor(String(v)) : String(v));
+      }
+    }
+    if (this._cfg.glow_opacity !== undefined) set('--pep-glow', Math.round(this._cfg.glow_opacity * 100) + '%');
+  }
+
+  // a button can hold an icon, a text or both; the bar disappears when there is nothing to show
+  _renderChips() {
+    this._chips.innerHTML = '';
+    const show = this._cfg.mode_bar !== false && !this._noModes && this._modes.length > 0;
+    this._chips.hidden = !show;
+    if (!show) return;
+    for (const m of this._modes) {
+      const active = m.id === this._modeId;
+      const label = m.name === undefined ? (m.icon ? '' : m.id) : m.name || '';
+      const b = h('button', 'chip' + (active ? ' active' : '') + (label ? '' : ' icon-only'), this._chips);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(active));
+      b.setAttribute('aria-label', label || m.id);
+      if (m.icon) {
+        h('ha-icon', 'chip-icon', b).setAttribute('icon', m.icon);
+        if (m.icon_color) b.style.setProperty('--pep-chip-icon', cssColor(m.icon_color));
+        if (m.icon_color_active) b.style.setProperty('--pep-chip-active-icon', cssColor(m.icon_color_active));
+      }
+      if (label) h('span', 'chip-label', b).textContent = label;
+      b.addEventListener('click', () => this._setMode(m.id === this._modeId ? null : m.id));
+    }
+  }
+
+  _setMode(id) {
+    this._modeId = id;
+    try { localStorage.setItem(this._storageKey, id || ''); } catch (e) { /* storage not available */ }
+    this._renderChips();
+    this._updateAll(true);
+  }
+
+  _modeObj() {
+    return this._noModes ? NO_MODE : this._modes.find((m) => m.id === this._modeId) || null;
+  }
+
+  _warnOnce(msg) {
+    if (this._warned.has(msg)) return;
+    this._warned.add(msg);
+    console.warn(`${TAG}: ${msg}`);
+  }
+
+  // ---- construction (needs the image size) ------------------------------------------
+  _init(W, H) {
+    if (!(W > 0 && H > 0)) return;
+    this._W = W;
+    this._H = H;
+    this._unit = W / REF_WIDTH; // plan pixels -> image pixels
+    const iconPx = ICON_PX * this._unit * this._scale;
+    this._stage.style.width = W + 'px';
+    this._stage.style.height = H + 'px';
+    this._stage.style.setProperty('--icon', iconPx + 'px');
+    this._stage.style.setProperty('--box', iconPx * 1.6667 + 'px');
+    this._stage.style.setProperty('--pep-min', MIN_FONT_PX + 'px');
+    this._stage.style.setProperty('--pep-hit', MIN_HIT_PX + 'px');
+
+    this._layer.innerHTML = '';
+    this._items = this._cfg.elements.map((el, i) => this._build(el, {}, `elements[${i}]`));
+    (this._cfg.corners || []).forEach((c, i) => {
+      try { this._items.push(new Corner(this, c)); } catch (e) { throw new Error(`corners[${i}]: ${e.message}`); }
+    });
+    this._items.forEach((it) => this._layer.appendChild(it.el));
+    this._index = new Map();
+    this._seen = new Map();
+    this._ready = false;
+    this._observe();
+    this._onResize();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { this._dirty = true; this._updateAll(false); });
+    if (this._hass) {
+      this._updateNight();
+      this._updateAll(true);
+    }
+  }
+
+  _build(cfg, opts, where) {
+    const Ctor = ELEMENT_TYPES[cfg.type || 'spot'];
+    if (!Ctor) throw new Error(`${where}: unknown type "${cfg.type}" (${Object.keys(ELEMENT_TYPES).join(' | ')})`);
+    try {
+      return new Ctor(this, normalizeAliases(cfg), opts);
+    } catch (e) {
+      throw new Error(`${where}: ${e.message}`);
+    }
+  }
+
+  // ---- responsive scale -------------------------------------------------------------
+  _observe() {
+    if (this._ro) this._ro.disconnect();
+    if (typeof ResizeObserver === 'undefined') return;
+    let pending = false;
+    this._ro = new ResizeObserver(() => {
+      if (pending) return;
+      pending = true;
+      (window.requestAnimationFrame || setTimeout)(() => { pending = false; this._onResize(); });
+    });
+    this._ro.observe(this._wrap);
+  }
+
+  _onResize() {
+    if (!this._W) return;
+    this._k = (this._wrap.clientWidth || this._W) / this._W;
+    this._stage.style.transform = `scale(${this._k})`;
+    this._stage.style.setProperty('--pep-k', String(this._k));
+    this._wrap.style.minHeight = '';
+    this._wrap.style.height = this._H * this._k + 'px';
+    this._dirty = true; // corner boxes are measured again
+    if (this._hass) this._updateAll(false);
+  }
+
+  connectedCallback() {
+    if (this._W) { this._observe(); this._onResize(); }
+  }
+
+  disconnectedCallback() {
+    if (this._ro) this._ro.disconnect();
+  }
+
+  // ---- state updates ----------------------------------------------------------------
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._cfg) return;
+    if (!this._imagesStarted) {
+      this._imagesStarted = true;
+      this._loadImages();
+    }
+    this._updateNight();
+    this._updateAll(false);
+  }
+
+  // Home Assistant sends every state change of the house: only the elements that depend on a changed entity are redrawn
+  _updateAll(force) {
+    if (!this._hass || !this._W) return;
+    const mode = this._modeObj();
+    const run = (it) => {
+      try {
+        it.update(mode, force);
+      } catch (e) {
+        if (!it._failed) { it._failed = true; console.error(`${TAG}:`, e); }
+      }
+    };
+    const first = !this._ready;
+    if (force || first) {
+      this._ready = true;
+      this._dirty = true;
+      this._items.forEach(run);
+    } else {
+      const hit = new Set();
+      for (const [id, items] of this._index) {
+        const st = this._hass.states[id];
+        if (this._seen.get(id) === st) continue;
+        this._seen.set(id, st);
+        items.forEach((it) => hit.add(it));
+      }
+      hit.forEach(run);
+    }
+    if (this._reindex || force || first) this._buildIndex();
+    if (this._dirty) {
+      this._dirty = false;
+      this._syncCorners();
+    }
+  }
+
+  _buildIndex() {
+    this._reindex = false;
+    this._index = new Map();
+    this._seen = new Map();
+    for (const it of this._items) {
+      for (const id of it.deps) {
+        if (!this._index.has(id)) {
+          this._index.set(id, new Set());
+          this._seen.set(id, this._hass.states[id]);
+        }
+        this._index.get(id).add(it);
+      }
+    }
+  }
+
+  // `ha-state-icon` is loaded lazily by some HA versions: redraw the icons once it exists
+  _watchStateIcon() {
+    if (this._wsi) return;
+    this._wsi = true;
+    customElements.whenDefined('ha-state-icon').then(() => this._updateAll(true));
+  }
+
+  // corners_symmetric: corner boxes without an explicit size take the size of the largest one
+  _syncCorners() {
+    if (!this._cfg.corners_symmetric) return;
+    const boxes = this._items.filter((i) => i instanceof Corner && !i.fixed && i.visible).map((i) => i.pos);
+    boxes.forEach((b) => { b.style.width = ''; b.style.height = ''; });
+    if (boxes.length < 2) return;
+    const w = Math.max(...boxes.map((b) => b.offsetWidth));
+    const hh = Math.max(...boxes.map((b) => b.offsetHeight));
+    boxes.forEach((b) => { b.style.width = w + 'px'; b.style.height = hh + 'px'; });
+  }
+
+  _updateNight() {
+    const img = this._cfg.image;
+    if (!img.night || !img.night_when || !this._hass) return;
+    const st = this._hass.states[img.night_when];
+    this._stage.classList.toggle('night', !!st && NIGHT_STATES.includes(st.state));
+  }
+
+  // ---- images -----------------------------------------------------------------------
+  async _resolveUrl(src) {
+    const hass = this._hass;
+    try {
+      if (src.startsWith('media-source://')) {
+        src = (await hass.callWS({ type: 'media_source/resolve_media', media_content_id: src, expires: 604800 })).url;
+      }
+    } catch (e) {
+      console.warn(`${TAG}: could not resolve ${src}`, e);
+    }
+    return typeof hass.hassUrl === 'function' && src.startsWith('/') ? hass.hassUrl(src) : src;
+  }
+
+  async _loadImages() {
+    const cfg = this._cfg.image;
+    const day = await this._resolveUrl(cfg.day);
+    if (!this._W) {
+      this._imgDay.onload = () => {
+        if (this._W) return;
+        try { this._init(this._imgDay.naturalWidth, this._imgDay.naturalHeight); } catch (e) { this._fail(e); }
+      };
+    }
+    this._imgDay.onerror = () => this._fail(new Error(`cannot load the image: ${cfg.day}`));
+    this._imgDay.src = day;
+    if (cfg.night) this._imgNight.src = await this._resolveUrl(cfg.night);
+  }
+
+  _fail(e) {
+    console.error(`${TAG}:`, e);
+    const box = h('div', null, this._wrap);
+    box.style.cssText = 'position:relative;padding:12px;color:#ff8a80;font:13px monospace';
+    box.textContent = `${TAG}: ${e.message}`;
+  }
+
+  // ---- actions ----------------------------------------------------------------------
+  _bind(el, getAct) {
+    let holdTimer = null;
+    let tapTimer = null;
+    let held = false;
+    const stop = () => clearTimeout(holdTimer);
+    el.addEventListener('pointerdown', () => {
+      held = false;
+      const a = getAct('hold');
+      if (a) holdTimer = setTimeout(() => { held = true; this._runAction(a); }, 500);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => el.addEventListener(t, stop));
+    el.addEventListener('contextmenu', (ev) => ev.preventDefault()); // a long press must not open the browser menu
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (ev.detail > 0) el.blur(); // no focus border left after a mouse / touch tap
+      if (held) { held = false; return; }
+      const tap = getAct('tap');
+      if (!getAct('double_tap')) { if (tap) this._runAction(tap); return; }
+      if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; this._runAction(getAct('double_tap')); return; }
+      tapTimer = setTimeout(() => { tapTimer = null; if (tap) this._runAction(tap); }, 250);
+    });
+    el.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      ev.preventDefault();
+      const a = getAct('tap');
+      if (a) this._runAction(a);
+    });
+  }
+
+  _runAction(a) {
+    const hass = this._hass;
+    if (!a || !a.action || a.action === 'none' || !hass) return;
+    if (a.confirmation && !window.confirm((isObj(a.confirmation) && a.confirmation.text) || 'Are you sure?')) return;
+    switch (a.action) {
+      case 'more-info':
+        if (a.entity) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: a.entity }, bubbles: true, composed: true }));
+        break;
+      case 'toggle':
+        if (a.entity) toggleEntity(hass, a.entity);
+        break;
+      case 'navigate':
+        if (!a.navigation_path) break;
+        if (a.navigation_replace) history.replaceState(null, '', a.navigation_path);
+        else history.pushState(null, '', a.navigation_path);
+        window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: !!a.navigation_replace } }));
+        break;
+      case 'url':
+        window.open(a.url_path || a.url, '_blank');
+        break;
+      case 'call-service':
+      case 'perform-action': {
+        const sv = a.perform_action || a.service;
+        if (!sv) break;
+        const [domain, service] = sv.split('.');
+        hass.callService(domain, service, a.data || a.service_data || {}, a.target);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  getCardSize() {
+    return this._W ? Math.ceil((this._H * this._k) / 50) + 2 : 6;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: 'auto' };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Visual editor (ha-form). What it does not know about is kept untouched: use the code editor for it.
+// ---------------------------------------------------------------------------
+const EDITOR_TAG = `${TAG}-editor`;
+
+// the HA form fields (entity / icon pickers...) are lazy-loaded: load them through a core editor
+async function loadHaComponents() {
+  if (customElements.get('ha-entity-picker') && customElements.get('ha-icon-picker')) return;
+  try {
+    const helpers = await window.loadCardHelpers();
+    const c = await helpers.createCardElement({ type: 'entities', entities: [] });
+    await c.constructor.getConfigElement();
+  } catch (e) { /* the form still works with the components that are already loaded */ }
+}
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const isEmpty = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+function setKey(obj, key, value) {
+  if (isEmpty(value)) delete obj[key];
+  else obj[key] = value;
+}
+// "12%" stays text, "40" becomes the number 40 (pixels of the image)
+const parseUnit = (v) => {
+  const s = String(v === undefined || v === null ? '' : v).trim();
+  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : s;
+};
+const opts = (list) => list.map((v) => (isObj(v) ? v : { value: v, label: v }));
+const TEXT = { text: {} };
+const ENTITY = { entity: {} };
+
+// ---- small field kit: a field knows its form selector and how to read / write the config node
+const grid = (...fields) => ({ _grid: fields });
+const flatFields = (fields) => fields.flatMap((f) => f._grid || [f]);
+const toSchema = (fields) => fields.map((f) => (f._grid
+  ? { type: 'grid', name: '', schema: f._grid.map((g) => ({ name: g.name, selector: g.selector })) }
+  : { name: f.name, selector: f.selector }));
+
+const fld = {
+  text: (name, selector = TEXT) => ({ name, selector, get: (n) => n[name], set: (n, v) => setKey(n, name, v) }),
+  unit: (name) => ({ name, selector: TEXT, get: (n) => n[name], set: (n, v) => setKey(n, name, parseUnit(v)) }),
+  entity: (name) => fld.text(name, ENTITY),
+  icon: (name) => fld.text(name, { icon: {} }),
+  obj: (name) => ({
+    name, selector: { object: {} }, get: (n) => n[name],
+    set: (n, v) => { if (!isObj(v) || !Object.keys(v).length) delete n[name]; else n[name] = v; },
+  }),
+  num: (name, o = {}) => ({
+    name,
+    selector: { number: { min: o.min, max: o.max, step: o.step || 0.05, mode: o.mode || 'box' } },
+    get: (n) => (n[name] !== undefined ? n[name] : o.def),
+    set: (n, v) => { if (v === undefined || v === null || v === '' || Number(v) === o.def) delete n[name]; else n[name] = Number(v); },
+  }),
+  select: (name, options, def) => ({
+    name,
+    selector: { select: { mode: 'dropdown', options: opts(options) } },
+    get: (n) => (n[name] === undefined ? def : String(n[name])),
+    set: (n, v) => { if (v === def || v === undefined) delete n[name]; else n[name] = v; },
+  }),
+  bool: (name, def = false) => ({
+    name, selector: { boolean: {} },
+    get: (n) => (n[name] === undefined ? def : !!n[name]),
+    set: (n, v) => { if (!!v === def) delete n[name]; else n[name] = !!v; },
+  }),
+  multi: (name, options) => ({
+    name, selector: { select: { multiple: true, mode: 'dropdown', options } },
+    get: (n) => n[name] || [], set: (n, v) => setKey(n, name, v),
+  }),
+  // glow: default | on (while active) | always | off
+  glow: () => ({
+    name: 'glow',
+    selector: { select: { mode: 'dropdown', options: opts([
+      { value: 'default', label: 'Default (while active)' }, { value: 'always', label: 'Always' }, { value: 'off', label: 'Off' }]) } },
+    get: (n) => (n.glow === undefined ? 'default' : n.glow === false ? 'off' : n.glow === true ? 'on' : String(n.glow)),
+    set: (n, v) => { if (v === 'default') delete n.glow; else if (v === 'off') n.glow = false; else n.glow = v; },
+  }),
+  // state_color on an element: default (follow the card) | on | off
+  stateColor: () => ({
+    name: 'state_color',
+    selector: { select: { mode: 'dropdown', options: opts([
+      { value: 'default', label: 'Default' }, { value: 'on', label: 'Colour by state' }, { value: 'off', label: 'Neutral colour' }]) } },
+    get: (n) => (n.state_color === undefined ? 'default' : n.state_color === false ? 'off' : 'on'),
+    set: (n, v) => { if (v === 'default') delete n.state_color; else n.state_color = v === 'on'; },
+  }),
+  nested: (parent, name, parse) => ({
+    name: `${parent}_${name}`, selector: TEXT,
+    get: (n) => (n[parent] || {})[name],
+    set: (n, v) => {
+      const p = n[parent] || {};
+      setKey(p, name, parse ? parse(v) : v);
+      if (Object.keys(p).length) n[parent] = p; else delete n[parent];
+    },
+  }),
+  // tap / hold / double tap: default | none | more-info | toggle | navigate (+ whatever was set in YAML)
+  action: (node, key) => {
+    const cur = node[key] && node[key].action;
+    const list = ['default', 'none', 'more-info', 'toggle', 'navigate'];
+    const options = opts(list);
+    if (cur && !list.includes(cur)) options.push({ value: '__keep', label: `${cur} (set in YAML)` });
+    return {
+      name: key, selector: { select: { mode: 'dropdown', options } },
+      get: (n) => { const a = n[key] && n[key].action; return !a ? 'default' : list.includes(a) ? a : '__keep'; },
+      set: (n, v) => {
+        if (v === '__keep' || v === undefined) return;
+        if (v === 'default') { delete n[key]; return; }
+        const ta = { ...(n[key] || {}), action: v };
+        if (v !== 'navigate') delete ta.navigation_path;
+        n[key] = ta;
+      },
+    };
+  },
+  path: (key) => ({
+    name: `${key}_path`, selector: TEXT,
+    get: (n) => n[key] && n[key].navigation_path,
+    set: (n, v) => { if (n[key] && n[key].action === 'navigate') setKey(n[key], 'navigation_path', v); },
+  }),
+};
+
+const EDITOR_CSS = `
+  :host { display: block; }
+  details { border: 1px solid var(--divider-color); border-radius: 12px; margin: 0 0 10px;
+            background: var(--card-background-color, transparent); }
+  summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+            padding: 12px 14px; font-weight: 500; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '▸'; display: inline-block; transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  summary ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; }
+  .body { padding: 2px 14px 14px; }
+  .hint { color: var(--secondary-text-color); font-size: 12px; margin: 4px 0 10px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+  button.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+               border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color);
+               font: inherit; font-size: 13px; cursor: pointer; }
+  button.btn ha-icon { --mdc-icon-size: 18px; }
+  button.btn:hover { background: var(--secondary-background-color); }
+  button.btn.danger { color: var(--error-color, #db4437); }
+  button.btn.tool { padding: 2px 6px; border-color: transparent; }
+  button.btn.tool.on { color: var(--primary-color); background: var(--secondary-background-color); }
+  .item { margin: 8px 0; }
+  .item.sel { border-color: var(--primary-color); }
+  .item > summary { padding: 8px 10px; font-weight: 400; min-height: 24px; }
+  .item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .tools { display: flex; gap: 0; }
+  .item .children { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--divider-color); }
+  .sub { margin: 10px 0 0; border-style: dashed; }
+  .sub > summary { padding: 8px 12px; font-size: 14px; }
+  .steprow { display: flex; align-items: center; gap: 4px; }
+  .steprow ha-form { flex: 1; }
+  .plan { position: relative; user-select: none; -webkit-user-select: none; }
+  .plan img { width: 100%; display: block; border-radius: 8px; }
+  .marker { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; box-sizing: border-box;
+            background: var(--primary-color); color: #fff; border: 2px solid #fff; font-size: 11px; line-height: 20px;
+            text-align: center; cursor: grab; touch-action: none; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .marker.sel { background: var(--accent-color, #ff9800); z-index: 2; transform: scale(1.25); }
+  .marker.drag { cursor: grabbing; }
+  .readout { font-size: 12px; color: var(--secondary-text-color); margin-top: 6px; min-height: 16px; }
+`;
+
+// the "when" of a state rule, as the editor can show it (state list, optionally of another entity)
+function whenParts(rule) {
+  const w = rule.when;
+  const list = (v) => [].concat(v).map(normState).join(', ');
+  if (w === undefined) return { entity: '', state: '' };
+  if (isScalar(w)) return { entity: '', state: normState(w) };
+  if (Array.isArray(w) && w.every(isScalar)) return { entity: '', state: list(w) };
+  if (isObj(w) && Object.keys(w).every((k) => k === 'entity' || k === 'state')) {
+    return { entity: w.entity || '', state: w.state === undefined ? '' : list(w.state) };
+  }
+  return null; // advanced condition: left as it is
+}
+function writeWhen(rule, entity, stateText) {
+  const list = String(stateText || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const val = list.length > 1 ? list : list[0];
+  if (!entity) {
+    if (val === undefined) delete rule.when; else rule.when = val;
+  } else {
+    const w = { entity };
+    if (val !== undefined) w.state = val;
+    rule.when = w;
+  }
+}
+
+// a path is [root, index, childIndex...] with root 'elements' or 'corners'; keys: "0", "0.1", "c0", "c0.1"
+const keyOf = (path) => (path[0] === 'corners' ? 'c' : '') + path.slice(1).join('.');
+
+const SECTIONS = [
+  ['image', 'Image', 'mdi:image-outline', '_buildImage'],
+  ['general', 'General', 'mdi:tune-variant', '_buildGeneral'],
+  ['modes', 'Modes (buttons under the plan)', 'mdi:gesture-tap-button', '_buildModes'],
+  ['elements', 'Elements', 'mdi:map-marker-multiple-outline', '_buildElements'],
+  ['corners', 'Corners', 'mdi:vector-radius', '_buildCorners'],
+  ['plan', 'Plan preview · drag to place', 'mdi:cursor-move', '_buildPlan'],
+];
+
+class PictureElementsProEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._config = null;
+    this._hass = null;
+    this._sec = {}; // top-level sections: { d, body, rebuild }
+    this._elForms = {};
+    this._sel = null;
+    this._yaml = new Set(); // items shown as YAML
+    this._open = new Set(['sec:image', 'sec:elements', 'sec:plan']);
+    this._ignoreClickUntil = 0;
+    this._emitDelay = 200; // changes are sent to Home Assistant in one go (it redraws the preview each time)
+    this._emitTimer = 0;
+    this._timers = {};
+    loadHaComponents();
+  }
+
+  // ----------------------------------------------------------------- HA editor API
+  setConfig(config) {
+    if (this._emitTimer) return; // our own changes have not been sent yet
+    const next = clone(config || {});
+    if (this._config && JSON.stringify(next) === JSON.stringify(this._config)) return; // HA echoing our config
+    this._config = next;
+    this._renderAll();
+  }
+
+  // forms get `hass` when they are created; Home Assistant sends a new one at every state change of the house
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) this.shadowRoot.querySelectorAll('ha-form').forEach((f) => { f.hass = hass; });
+    if (this._planImg && !this._planImg.src) this._loadPlanImage();
+  }
+
+  disconnectedCallback() {
+    if (this._emitTimer) this._flush();
+  }
+
+  _emit() {
+    if (!this._emitDelay) return this._flush();
+    clearTimeout(this._emitTimer);
+    this._emitTimer = setTimeout(() => this._flush(), this._emitDelay);
+  }
+
+  _flush() {
+    clearTimeout(this._emitTimer);
+    this._emitTimer = 0;
+    this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clone(this._config) }, bubbles: true, composed: true }));
+  }
+
+  _later(key, fn) {
+    if (!this._emitDelay) return fn();
+    clearTimeout(this._timers[key]);
+    this._timers[key] = setTimeout(fn, this._emitDelay + 100);
+  }
+
+  // ----------------------------------------------------------------- building blocks
+  _form(schema, data, onChange, labels = {}, helpers = {}) {
+    const f = document.createElement('ha-form');
+    f.hass = this._hass;
+    f.schema = schema;
+    f.data = data;
+    f.computeLabel = (s) => labels[s.name] || s.name;
+    f.computeHelper = (s) => helpers[s.name] || '';
+    f.addEventListener('value-changed', (ev) => { ev.stopPropagation(); onChange(ev.detail.value); });
+    return f;
+  }
+
+  // a form driven by field descriptors: reads from / writes to `node`
+  _fieldsForm(fields, node, onChanged, labels, helpers) {
+    const flat = flatFields(fields);
+    const data = {};
+    flat.forEach((f) => { data[f.name] = f.get(node); });
+    return this._form(toSchema(fields), data, (d) => {
+      flat.forEach((f) => f.set(node, d[f.name], d));
+      onChanged(d);
+    }, labels, helpers);
+  }
+
+  _btn(label, icon, onClick, cls = '') {
+    const b = h('button', 'btn ' + cls);
+    b.type = 'button';
+    if (icon) h('ha-icon', null, b).setAttribute('icon', icon);
+    if (label) h('span', null, b).textContent = label;
+    b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); onClick(ev); });
+    return b;
+  }
+
+  // Collapsible block with an icon. Its content is built when it is opened and dropped when it is closed,
+  // so only what is on screen exists. `build(body, api)` fills it; api.rebuild() draws it again.
+  _details(parent, key, icon, title, cls, build) {
+    const d = h('details', cls, parent);
+    const s = h('summary', null, d);
+    if (icon) h('ha-icon', null, s).setAttribute('icon', icon);
+    const t = h('span', 'title', s);
+    t.textContent = title;
+    const body = h('div', 'body', d);
+    const api = { d, s, t, body };
+    api.rebuild = () => { body.replaceChildren(); if (build) build(body, api); };
+    d.open = this._open.has(key);
+    if (d.open && build) build(body, api);
+    d.addEventListener('toggle', (ev) => {
+      if (ev.target !== d) return;
+      if (d.open) {
+        this._open.add(key);
+        if (build && !body.firstChild) build(body, api);
+      } else {
+        this._open.delete(key);
+        body.replaceChildren();
+      }
+    });
+    return api;
+  }
+
+  _sub(parent, key, icon, title, build) {
+    return this._details(parent, key, icon, title, 'sub', build);
+  }
+
+  // move up / down, duplicate, delete (and "edit as YAML") for the items of a list.
+  // lazy: the buttons are created when the row is touched, so long lists stay light
+  _tools(summary, list, i, o) {
+    const tools = h('span', 'tools', summary);
+    const fill = () => {
+      if (tools.firstChild) return;
+      const move = (delta) => {
+        const j = i + delta;
+        if (j < 0 || j >= list.length) return;
+        [list[i], list[j]] = [list[j], list[i]];
+        this._emit();
+        o.redraw();
+      };
+      if (o.yaml) {
+        const yb = this._btn('', 'mdi:code-braces', () => o.yaml(yb), 'tool' + (o.yamlOn() ? ' on' : ''));
+        yb.title = 'Edit as YAML';
+        tools.append(yb);
+      }
+      tools.append(this._btn('', 'mdi:arrow-up', () => move(-1), 'tool'), this._btn('', 'mdi:arrow-down', () => move(1), 'tool'));
+      if (o.copy) {
+        tools.append(this._btn('', 'mdi:content-copy', () => { list.splice(i + 1, 0, clone(list[i])); this._emit(); o.redraw(); }, 'tool'));
+      }
+      tools.append(this._btn('', 'mdi:delete', () => {
+        list.splice(i, 1);
+        if (o.onDelete) o.onDelete();
+        this._emit();
+        o.redraw();
+      }, 'tool danger'));
+    };
+    if (o.lazy) {
+      ['pointerenter', 'focusin', 'click'].forEach((t) => summary.addEventListener(t, fill, { once: true }));
+    } else {
+      fill();
+    }
+  }
+
+  // an item of a list (element, corner, mode): lazy body, tools and a YAML view of just that item
+  _item({ key, icon, title, cls, node, list, i, copy, redraw, onDelete, build, applied }) {
+    const fill = (b, a) => {
+      const box = h('div', null, b);
+      if (this._yaml.has(key)) this._yamlView(box, node, () => { a.t.textContent = title(); applied(); });
+      else build(box, a);
+    };
+    const api = this._details(null, key, icon, title(), 'item' + (cls || ''), fill);
+    this._tools(api.s, list, i, {
+      copy, redraw, onDelete, lazy: !!copy,
+      yaml: (btn) => {
+        if (this._yaml.has(key)) this._yaml.delete(key); else this._yaml.add(key);
+        btn.classList.toggle('on', this._yaml.has(key));
+        if (api.d.open) api.rebuild();
+      },
+      yamlOn: () => this._yaml.has(key),
+    });
+    return api;
+  }
+
+  _yamlView(container, node, applied) {
+    h('div', 'hint', container).textContent = 'Edit this item as YAML. Changes apply as soon as the YAML is valid.';
+    container.append(this._form([{ name: 'yaml', selector: { object: {} } }], { yaml: clone(node) }, (d) => {
+      if (!isObj(d.yaml)) return;
+      Object.keys(node).forEach((k) => delete node[k]);
+      Object.assign(node, clone(d.yaml));
+      applied();
+    }, { yaml: ' ' }));
+  }
+
+  _refresh(key) {
+    const s = this._sec[key];
+    if (s && s.d.open) s.rebuild();
+  }
+
+  _modeIds() {
+    const m = this._config.modes;
+    if (m === false) return [];
+    return (Array.isArray(m) && m.length ? m : DEFAULT_MODES).map((x) => x.id);
+  }
+
+  _modeKind() {
+    const m = this._config.modes;
+    return m === false ? 'none' : Array.isArray(m) && m.length ? 'custom' : 'default';
+  }
+
+  // spot fields that custom modes use (e.g. humidity), besides icon / power / temp
+  _customKeys() {
+    const m = this._config.modes;
+    if (!Array.isArray(m)) return [];
+    return [...new Set(m.map((x) => x.content).filter((k) => k && !['icon', 'power', 'temp'].includes(k)))];
+  }
+
+  // ----------------------------------------------------------------- layout
+  _renderAll() {
+    const root = this.shadowRoot;
+    root.innerHTML = '';
+    h('style', null, root).textContent = EDITOR_CSS;
+    this._config.elements = this._config.elements || [];
+    this._sec = {};
+    this._elForms = {};
+    this._planEl = this._planImg = null;
+    for (const [key, title, icon, builder] of SECTIONS) {
+      this._sec[key] = this._details(root, 'sec:' + key, icon, title, undefined, (body) => this[builder](body));
+    }
+  }
+
+  // ----------------------------------------------------------------- image
+  _buildImage(body) {
+    const img = this._config.image || (this._config.image = {});
+    body.append(this._form([
+      { name: 'day', selector: TEXT },
+      { name: 'night', selector: TEXT },
+      { name: 'night_when', selector: ENTITY },
+    ], { day: img.day, night: img.night, night_when: img.night_when }, (d) => {
+      for (const k of ['day', 'night', 'night_when']) setKey(img, k, d[k]);
+      this._emit();
+      this._loadPlanImage();
+    }, {
+      day: 'Day image',
+      night: 'Night image (optional)',
+      night_when: 'Show the night image when this entity is on',
+    }, {
+      day: 'URL, /local/file.png or media-source://image_upload/…',
+      night_when: 'A binary_sensor, input_boolean or sun.sun (below_horizon)',
+    }));
+  }
+
+  // ----------------------------------------------------------------- general
+  _buildGeneral(body) {
+    const c = this._config;
+    body.append(this._fieldsForm([
+      fld.num('scale', { min: 0.2, max: 5, step: 0.05, def: 1 }),
+      grid(fld.glow(), fld.num('glow_opacity', { min: 0, max: 1, step: 0.05, def: GLOW_DEFAULT, mode: 'slider' })),
+      fld.bool('state_color', true),
+      grid(fld.nested('colors', 'on'), fld.nested('colors', 'off')),
+      fld.nested('colors', 'unavailable'),
+    ], c, () => this._emit(), {
+      scale: 'Size of icons and texts (1 = default)', glow: 'Glow', glow_opacity: 'Glow opacity',
+      state_color: 'Colour icons by state', colors_on: 'Icon colour: on', colors_off: 'Icon colour: off',
+      colors_unavailable: 'Icon colour: unavailable',
+    }, {
+      scale: '1 keeps the default size, 1.5 is 50% bigger, 0.8 is smaller',
+      colors_on: 'Empty = from the theme', colors_off: 'Empty = from the theme',
+      colors_unavailable: 'grey, amber, primary, #hex or var(--x)',
+    }));
+    this._sub(body, 'general:adv', 'mdi:cog-outline', 'Advanced', (b) => {
+      b.append(this._fieldsForm([fld.obj('appearance'), fld.text('storage_key')], c, () => this._emit(), {
+        appearance: 'Appearance (glass, box, corner, chips)', storage_key: 'Storage key',
+      }, {
+        appearance: 'Colours, borders, radius… of glass, boxes and mode buttons. See the README.',
+        storage_key: 'Where the selected mode is remembered. Change it only if two cards share the same image.',
+      }));
+    });
+  }
+
+  // ----------------------------------------------------------------- modes
+  _buildModes(body) {
+    const c = this._config;
+    body.append(this._form([
+      { name: 'kind', selector: { select: { mode: 'dropdown', options: opts([
+        { value: 'default', label: 'Default: Lights · Temperature · Energy' },
+        { value: 'custom', label: 'Custom modes' },
+        { value: 'none', label: 'No modes (spots always show their icon)' }]) } } },
+    ], { kind: this._modeKind() }, (d) => {
+      if (d.kind === this._modeKind()) return;
+      if (this._modeKind() === 'custom') this._lastModes = c.modes;
+      if (d.kind === 'default') delete c.modes;
+      else if (d.kind === 'none') c.modes = false;
+      else c.modes = this._lastModes || clone(DEFAULT_MODES);
+      this._emit();
+      this._refresh('modes');
+      this._refresh('elements');
+    }, { kind: 'Modes' }));
+
+    if (this._modeKind() === 'custom') {
+      c.modes.forEach((m, i) => body.append(this._modeItem(m, i)));
+      h('div', 'toolbar', body).append(this._btn('Add mode', 'mdi:plus', () => {
+        c.modes.push({ id: `mode${c.modes.length + 1}`, name: 'New mode', content: 'icon' });
+        this._emit();
+        this._refresh('modes');
+        this._refresh('elements');
+      }));
+      h('div', 'hint', body).textContent = 'A button can have an icon, a name or both. "Spots show" is icon, power, temp '
+        + 'or any field name you use in your spots (e.g. humidity).';
+    }
+    this._dmBox = h('div', null, body);
+    this._renderDefaultMode();
+  }
+
+  _renderDefaultMode() {
+    if (!this._dmBox || !this._dmBox.isConnected) return;
+    this._dmBox.replaceChildren();
+    const c = this._config;
+    if (this._modeKind() === 'none') return;
+    this._dmBox.append(this._form([
+      { name: 'default_mode', selector: { select: { mode: 'dropdown', options: opts([{ value: 'none', label: 'None' }, ...this._modeIds()]) } } },
+      { name: 'mode_bar', selector: { boolean: {} } },
+    ], { default_mode: c.default_mode || 'none', mode_bar: c.mode_bar !== false }, (d) => {
+      if (d.default_mode === 'none') delete c.default_mode; else c.default_mode = d.default_mode;
+      if (d.mode_bar === false) c.mode_bar = false; else delete c.mode_bar;
+      this._emit();
+    }, { default_mode: 'Mode selected at start', mode_bar: 'Show the mode buttons' }));
+  }
+
+  // the mode ids feed the "only in these modes" lists and the default-mode list
+  _modesChanged() {
+    this._later('modes', () => {
+      this._renderDefaultMode();
+      this._refresh('elements');
+    });
+  }
+
+  _modeItem(m, i) {
+    const c = this._config;
+    const label = () => `${m.name || ''} (${m.id || '?'})`.trim();
+    return this._item({
+      key: 'm' + i, icon: m.icon || 'mdi:gesture-tap-button', title: label, node: m, list: c.modes, i,
+      redraw: () => { this._refresh('modes'); this._refresh('elements'); },
+      onDelete: () => { if (!c.modes.length) delete c.modes; },
+      applied: () => { this._emit(); this._modesChanged(); },
+      build: (body, api) => {
+        body.append(this._fieldsForm([
+          grid(fld.text('id'), fld.text('name')),
+          fld.icon('icon'),
+          grid(fld.text('icon_color'), fld.text('icon_color_active')),
+          grid(fld.text('content'), fld.select('as', ['auto', 'icon', 'text'], 'auto')),
+        ], m, () => { this._emit(); api.t.textContent = label(); this._modesChanged(); }, {
+          id: 'Id', name: 'Button text', icon: 'Button icon', icon_color: 'Icon colour', icon_color_active: 'Icon colour when active',
+          content: 'Spots show', as: 'Shown as',
+        }, {
+          icon_color: 'grey, amber, primary, #hex or var(--x)', content: 'icon, power, temp or a field name',
+        }));
+        this._sub(body, `m${i}:adv`, 'mdi:cog-outline', 'Advanced', (b) => this._colorSteps(b, m, 'The colour of the values shown by this mode'));
+      },
+    }).d;
+  }
+
+  // colour scale + custom steps of an object (a mode, a spot or a label)
+  _colorSteps(parent, obj, hint) {
+    parent.append(this._form([
+      { name: 'color_scale', selector: { select: { mode: 'dropdown', options: opts([
+        { value: 'default', label: 'Default for this content' }, { value: 'power', label: 'Power (W)' }, { value: 'temp', label: 'Temperature (°C)' }]) } } },
+    ], { color_scale: obj.color_scale || 'default' }, (d) => {
+      if (!d.color_scale || d.color_scale === 'default') delete obj.color_scale; else obj.color_scale = d.color_scale;
+      this._emit();
+    }, { color_scale: 'Colour scale' }, { color_scale: hint }));
+    this._stepsEditor(parent, obj);
+  }
+
+  // custom steps: [[below, colour], ..., colour above the last one]
+  _stepsEditor(parent, obj) {
+    const box = h('div', 'steps', parent);
+    const s0 = Array.isArray(obj.steps) ? obj.steps : [];
+    const st = { rows: s0.filter(Array.isArray).map((r) => [r[0], r[1]]), last: s0.find((x) => !Array.isArray(x)) || '' };
+    const write = () => {
+      const arr = [...st.rows];
+      if (st.last) arr.push(st.last);
+      if (!arr.length) delete obj.steps; else obj.steps = arr;
+      this._emit();
+    };
+    const load = (name) => {
+      const p = clone(STEP_PRESETS[name]);
+      st.rows = p.filter(Array.isArray);
+      st.last = p.find((x) => !Array.isArray(x)) || '';
+      write();
+      draw();
+    };
+    const draw = () => {
+      box.replaceChildren();
+      h('div', 'hint', box).textContent = 'Custom steps override the colour scale. A value gets the colour of the first '
+        + 'step it is below; list them from low to high.';
+      st.rows.forEach((row, i) => {
+        const line = h('div', 'steprow', box);
+        line.append(
+          this._form([{ type: 'grid', name: '', schema: [
+            { name: 'below', selector: { number: { mode: 'box' } } }, { name: 'color', selector: TEXT }] }],
+          { below: row[0], color: row[1] }, (d) => {
+            row[0] = d.below === undefined || d.below === '' ? 0 : Number(d.below);
+            row[1] = d.color || '';
+            write();
+          }, { below: 'Below', color: 'Colour' }),
+          this._btn('', 'mdi:delete', () => { st.rows.splice(i, 1); write(); draw(); }, 'tool danger'),
+        );
+      });
+      if (st.rows.length || st.last) {
+        box.append(this._form([{ name: 'last', selector: TEXT }], { last: st.last },
+          (d) => { st.last = d.last || ''; write(); }, { last: 'Colour above the last step' }));
+      }
+      const bar = h('div', 'toolbar', box);
+      bar.append(
+        this._btn('Add step', 'mdi:plus', () => {
+          const lastN = st.rows.length ? Number(st.rows[st.rows.length - 1][0]) + 10 : 10;
+          st.rows.push([lastN, '']);
+          write();
+          draw();
+        }),
+        this._btn('Start from power', 'mdi:flash', () => load('power')),
+        this._btn('Start from temperature', 'mdi:thermometer', () => load('temp')),
+      );
+      if (st.rows.length || st.last) {
+        bar.append(this._btn('Remove steps', 'mdi:close', () => { st.rows = []; st.last = ''; write(); draw(); }, 'danger'));
+      }
+    };
+    draw();
+  }
+
+  // ----------------------------------------------------------------- elements and corners
+  _node(path) {
+    let node = this._config[path[0]][path[1]];
+    for (let k = 2; k < path.length; k++) node = node.children[path[k]];
+    return node;
+  }
+
+  _list(path) {
+    return path.length === 2 ? this._config[path[0]] : this._node(path.slice(0, -1)).children;
+  }
+
+  _buildElements(body) {
+    this._elementList(body, this._config.elements, ['elements'], null);
+    h('div', 'hint', body).textContent = 'Click a plan marker below to select an element, drag it (or click the plan) to place it.';
+  }
+
+  _elementList(container, list, base, owner) {
+    list.forEach((node, i) => container.append(this._elementItem(node, [...base, i])));
+    const sectionKey = base[0];
+    const add = (node) => {
+      if (owner) owner.children = owner.children || [];
+      list.push(node);
+      const k = keyOf([...base, list.length - 1]);
+      this._sel = sectionKey === 'elements' ? k : null;
+      this._open.add(k);
+      this._emit();
+      this._refresh(sectionKey);
+      this._drawMarkers();
+    };
+    const at = base.length === 1 ? { at: ['50%', '50%'] } : {};
+    h('div', 'toolbar', container).append(
+      this._btn('Spot', 'mdi:plus', () => add({ ...at })),
+      this._btn('Label', 'mdi:plus', () => add({ type: 'label', ...at })),
+      this._btn('Group', 'mdi:plus', () => add({ type: 'group', ...at, children: [] })),
+    );
+  }
+
+  _summary(node, isCorner) {
+    const n = (node.children || []).length;
+    if (isCorner) return `corner · ${node.name || node.position || 'bottom-left'}${node.name ? ' (' + (node.position || 'bottom-left') + ')' : ''} · ${n} items`;
+    const type = node.type || 'spot';
+    const what = node.name || node.entity || node.light || node.text || node.icon || (type === 'group' ? `${n} items` : '…');
+    const at = Array.isArray(node.at) ? `  ${node.at[0]}, ${node.at[1]}` : '';
+    return `${type} · ${what}${at}`;
+  }
+
+  _elementItem(node, path) {
+    const key = keyOf(path);
+    const isCorner = path[0] === 'corners' && path.length === 2;
+    const type = node.type || 'spot';
+    const api = this._item({
+      key,
+      icon: isCorner ? 'mdi:vector-radius' : type === 'label' ? 'mdi:format-text' : type === 'group' ? 'mdi:group' : 'mdi:map-marker',
+      title: () => this._summary(node, isCorner),
+      cls: this._sel === key ? ' sel' : '',
+      node, list: this._list(path), i: path[path.length - 1], copy: true,
+      redraw: () => { this._sel = null; this._refresh(path[0]); this._drawMarkers(); },
+      onDelete: () => { if (isCorner && !this._config.corners.length) delete this._config.corners; },
+      applied: () => { this._emit(); this._drawMarkers(); },
+      build: (body, a) => this._buildElementForms(body, node, path, a.t),
+    });
+    api.d.dataset.path = key;
+    if (path[0] === 'elements') api.s.addEventListener('click', () => this._select(key));
+    return api.d;
+  }
+
+  _buildElementForms(body, node, path, title) {
+    const key = keyOf(path);
+    const isCorner = path[0] === 'corners' && path.length === 2;
+    const top = path[0] === 'elements' && path.length === 2;
+    const type = isCorner ? 'corner' : node.type || 'spot';
+    const modeOpts = opts(this._modeIds());
+    const changed = (rerender) => () => {
+      this._emit();
+      title.textContent = this._summary(node, isCorner);
+      if (rerender) this._refresh(path[0]);
+      this._drawMarkers();
+    };
+    const labels = {
+      type: 'Type', name: type === 'group' || isCorner ? 'Name' : 'Name (tooltip)', x: 'X (px or %)', y: 'Y (px or %)', entity: 'Entity',
+      power: 'Power sensor (energy mode)', temp: 'Temperature sensor (temperature mode)', icon: 'Icon', text: 'Fixed text',
+      prefix: 'Prefix', suffix: 'Suffix', layout: 'Layout', pitch: 'Pitch between centres', gap: 'Gap',
+      position: 'Corner', width: 'Width', height: 'Height', radius: 'Rounded corner (radius)',
+      scale: 'Size (1 = default)', glow: 'Glow', glow_opacity: 'Glow opacity', color_on: 'Colour when on', color_off: 'Colour when off',
+      anim: 'Animation', state_color: 'Colour by state', glass: 'Glass', box: 'Box', border: 'Border', padding: 'Padding',
+      aspect_ratio: 'Aspect ratio', style: 'Extra CSS (style)', show_in: 'Only in these modes', hide_in: 'Hidden in these modes',
+      always: 'Always visible (any mode)', tap_action: 'On tap', hold_action: 'On long press', double_tap_action: 'On double tap',
+      tap_action_path: 'Tap: path', hold_action_path: 'Long press: path', double_tap_action_path: 'Double tap: path',
+      icon_off: 'Icon when off', icon_template: 'Icon from the state', reserve_space: 'Keep the space of hidden items',
+      hide_if_empty: 'Hide when nothing inside is visible',
+    };
+    for (const k of this._customKeys()) labels[k] = `${k} (entity of the "${k}" mode)`;
+    const helpers = {
+      pitch: 'Centre-to-centre distance of the children', entity: 'Shown in the Lights mode',
+      name: 'Shown in the editor list' + (type === 'group' || isCorner ? '' : ' and as tooltip'),
+      color_on: 'grey, amber, primary, #hex or var(--x)', icon_template: 'e.g. mdi:weather-{state}',
+      style: 'CSS applied to the element, e.g. font-weight: 700. It never moves the point.',
+    };
+
+    // ---- main: position and content
+    const main = [];
+    if (!isCorner) main.push(fld.select('type', ['spot', 'label', 'group'], 'spot'));
+    if (top) {
+      main.push(grid(
+        { name: 'x', selector: TEXT, get: (n) => (Array.isArray(n.at) ? n.at[0] : ''),
+          set: (n, v, d) => { if (isEmpty(d.x) && isEmpty(d.y)) delete n.at; else n.at = [parseUnit(d.x), parseUnit(d.y)]; } },
+        { name: 'y', selector: TEXT, get: (n) => (Array.isArray(n.at) ? n.at[1] : ''), set: () => {} },
+      ));
+    }
+    if (type === 'spot') {
+      main.push(fld.entity('entity'), fld.entity('power'), fld.entity('temp'));
+      for (const k of this._customKeys()) main.push(fld.entity(k));
+      main.push(fld.icon('icon'), fld.text('name'));
+    } else if (type === 'label') {
+      main.push(fld.entity('entity'), fld.text('text'), grid(fld.text('prefix'), fld.text('suffix')), fld.text('name'));
+    } else if (type === 'group') {
+      main.push(fld.text('name'), fld.select('layout', ['row', 'column'], 'row'), grid(fld.unit('pitch'), fld.unit('gap')));
+    } else {
+      main.push(
+        grid(fld.select('position', ['bottom-left', 'bottom-right', 'top-left', 'top-right'], 'bottom-left'), fld.text('name')),
+        grid(fld.select('layout', ['column', 'row'], 'column'), fld.unit('gap')),
+        grid(fld.unit('width'), fld.unit('height')), fld.unit('radius'),
+      );
+    }
+    const mf = this._fieldsForm(main, node, (d) => changed(!isCorner && d.type !== undefined && d.type !== type)(), labels, helpers);
+    this._elForms[key] = mf;
+    body.append(mf);
+
+    // ---- style
+    this._sub(body, `${key}:style`, 'mdi:palette-outline', 'Style', (b) => {
+      const f = [fld.num('scale', { min: 0.2, max: 5, step: 0.05, def: 1 })];
+      if (type === 'spot') {
+        f.push(
+          grid(fld.glow(), fld.num('glow_opacity', { min: 0, max: 1, step: 0.05, def: GLOW_DEFAULT, mode: 'slider' })),
+          grid(fld.text('color_on'), fld.text('color_off')),
+          grid(fld.select('anim', ['none', 'spin', 'shake', 'pulse'], 'none'), fld.stateColor()),
+        );
+      }
+      if (!isCorner) f.push(grid(fld.select('glass', ['none', 'box', 'circle'], 'none'), fld.text('aspect_ratio')));
+      else f.push(fld.text('aspect_ratio'));
+      if (type === 'label' || type === 'group') f.push(grid(fld.bool('box'), fld.bool('border')));
+      f.push(fld.text('padding'), fld.obj('style'));
+      b.append(this._fieldsForm(f, node, changed(false), labels, helpers));
+    });
+
+    // ---- states (spots)
+    if (type === 'spot') {
+      this._sub(body, `${key}:states`, 'mdi:state-machine', 'States (on, off, …)', (b) => this._statesEditor(b, node, key));
+    }
+
+    // ---- visibility and actions
+    this._sub(body, `${key}:vis`, 'mdi:eye-outline', type === 'spot' || type === 'label' ? 'Visibility and actions' : 'Visibility', (b) => {
+      const vis = [fld.multi('show_in', modeOpts), fld.multi('hide_in', modeOpts)];
+      if (type === 'spot') vis.push(fld.bool('always'));
+      const acts = type === 'spot' || type === 'label' ? ['tap_action', 'hold_action', 'double_tap_action'] : [];
+      for (const a of acts) {
+        vis.push(fld.action(node, a));
+        if (node[a] && node[a].action === 'navigate') vis.push(fld.path(a));
+      }
+      const before = JSON.stringify(acts.map((a) => node[a] && node[a].action));
+      b.append(this._fieldsForm(vis, node, () => {
+        this._emit();
+        if (JSON.stringify(acts.map((a) => node[a] && node[a].action)) !== before) this._refresh(path[0]);
+      }, labels, helpers));
+    });
+
+    // ---- advanced
+    this._sub(body, `${key}:adv`, 'mdi:cog-outline', 'Advanced', (b) => {
+      if (type === 'spot') b.append(this._fieldsForm([fld.icon('icon_off'), fld.text('icon_template')], node, changed(false), labels, helpers));
+      if (type === 'group') b.append(this._fieldsForm([fld.bool('reserve_space', true), fld.bool('hide_if_empty', true)], node, changed(false), labels, helpers));
+      if (isCorner) b.append(this._fieldsForm([fld.bool('hide_if_empty', true)], node, changed(false), labels, helpers));
+      if (type === 'spot' || type === 'label') this._colorSteps(b, node, 'The colour of the value this element shows');
+      h('div', 'hint', b).textContent = 'More options (visible_if, custom conditions…) are available in the YAML view of this item.';
+    });
+
+    if (type === 'group' || isCorner) {
+      this._elementList(h('div', 'children', body), (node.children = node.children || []), path, node);
+    }
+  }
+
+  // ---- state rules of a spot: "when the state is …  show this icon / colour / animation"
+  _statesEditor(parent, node, key) {
+    const box = h('div', 'states', parent);
+    const draw = () => {
+      box.replaceChildren();
+      (node.states || []).forEach((rule, i) => box.append(this._ruleItem(node, rule, i, `${key}:r${i}`, draw)));
+      const add = (when) => {
+        (node.states = node.states || []).push(when === undefined ? {} : { when });
+        this._open.add(`${key}:r${node.states.length - 1}`);
+        this._emit();
+        draw();
+      };
+      h('div', 'toolbar', box).append(
+        this._btn('On', 'mdi:plus', () => add('on')),
+        this._btn('Off', 'mdi:plus', () => add('off')),
+        this._btn('Unavailable', 'mdi:plus', () => add('unavailable')),
+        this._btn('Other', 'mdi:plus', () => add()),
+      );
+      h('div', 'hint', box).textContent = 'The first rule that matches wins. Empty fields keep the default look. '
+        + 'To test another entity, pick it in "Check another entity".';
+    };
+    draw();
+  }
+
+  _ruleItem(node, rule, i, key, redraw) {
+    const label = () => {
+      const p = whenParts(rule);
+      const when = p ? `${p.entity ? p.entity + ' = ' : ''}${p.state || 'any state'}` : 'advanced condition';
+      const eff = [rule.icon, rule.color, rule.anim, rule.hidden ? 'hidden' : ''].filter(Boolean).join(' · ');
+      return `${when}${eff ? '  →  ' + eff : ''}`;
+    };
+    const api = this._details(null, key, 'mdi:state-machine', label(), 'item', (body, a) => {
+      const parts = whenParts(rule);
+      const fields = [];
+      if (parts) {
+        fields.push(
+          { name: 'entity', selector: ENTITY, get: () => parts.entity || undefined, set: () => {} },
+          { name: 'state', selector: TEXT, get: () => parts.state, set: (r, v, data) => writeWhen(r, data.entity, v) },
+        );
+      } else {
+        h('div', 'hint', body).textContent = 'This condition is advanced: edit it in the YAML view of the element. Its look can be changed here.';
+      }
+      fields.push(
+        grid(fld.icon('icon'), fld.text('color')),
+        grid(fld.select('anim', ['default', 'none', 'spin', 'shake', 'pulse'], 'default'), fld.glow()),
+        fld.bool('hidden'),
+      );
+      // "none" stays an explicit value in a rule (it stops an animation the entity would otherwise get)
+      const animField = flatFields(fields).find((f) => f.name === 'anim');
+      animField.get = (r) => (r.anim === undefined ? 'default' : r.anim === null ? 'none' : String(r.anim));
+      animField.set = (r, v) => { if (v === 'default' || v === undefined) delete r.anim; else r.anim = v === 'none' ? null : v; };
+      body.append(this._fieldsForm(fields, rule, () => { this._emit(); a.t.textContent = label(); }, {
+        entity: 'Check another entity (optional)', state: 'When the state is', icon: 'Icon', color: 'Colour',
+        anim: 'Animation', glow: 'Glow', hidden: 'Hide the element',
+      }, {
+        state: 'One or more states, separated by commas: on, off, unavailable…',
+        color: 'grey, amber, primary, #hex or var(--x)',
+      }));
+    });
+    this._tools(api.s, node.states, i, { redraw, onDelete: () => { if (!node.states.length) delete node.states; } });
+    return api.d;
+  }
+
+  // ----------------------------------------------------------------- corners
+  _buildCorners(body) {
+    const c = this._config;
+    body.append(this._fieldsForm([
+      fld.bool('corners_symmetric'),
+      grid(fld.nested('corners_size', 'width', parseUnit), fld.nested('corners_size', 'height', parseUnit)),
+    ], c, () => this._emit(), {
+      corners_symmetric: 'Same size for all corners', corners_size_width: 'Width of every corner', corners_size_height: 'Height of every corner',
+    }, {
+      corners_size_width: 'Optional: px or %', corners_size_height: 'Optional: px or %',
+    }));
+    (c.corners || []).forEach((node, i) => body.append(this._elementItem(node, ['corners', i])));
+    h('div', 'toolbar', body).append(this._btn('Add corner', 'mdi:plus', () => {
+      const used = (c.corners || []).map((x) => x.position || 'bottom-left');
+      const free = ['bottom-left', 'bottom-right', 'top-left', 'top-right'].find((p) => !used.includes(p)) || 'bottom-left';
+      (c.corners = c.corners || []).push({ position: free, children: [] });
+      this._open.add('c' + (c.corners.length - 1));
+      this._emit();
+      this._refresh('corners');
+    }));
+    h('div', 'hint', body).textContent = 'Boxes attached to a corner of the plan, for example indoor and outdoor temperature. '
+      + 'Add spots, labels or groups inside each one.';
+  }
+
+  // ----------------------------------------------------------------- plan preview
+  _buildPlan(body) {
+    h('div', 'hint', body).textContent = 'Click a marker to select an element, then drag it or click the plan to place it. '
+      + 'Positions keep the unit you used (px or %).';
+    this._planEl = h('div', 'plan', body);
+    this._planImg = h('img', null, this._planEl);
+    this._planImg.draggable = false;
+    this._planSrcFor = null;
+    this._planImg.addEventListener('load', () => this._drawMarkers());
+    this._planEl.addEventListener('click', (ev) => {
+      if (ev.target.classList.contains('marker')) return;
+      // the click that ends a drag lands on the plan once the marker has been redrawn: ignore it
+      if (Date.now() < this._ignoreClickUntil) return;
+      if (this._sel === null) { this._readout('Select an element first.'); return; }
+      this._setAt(Number(this._sel.split('.')[0]), this._planPct(ev));
+    });
+    this._readoutEl = h('div', 'readout', body);
+    this._loadPlanImage();
+  }
+
+  async _loadPlanImage() {
+    if (!this._planImg) return;
+    const day = this._config.image && this._config.image.day;
+    if (!day || this._planSrcFor === day) return;
+    if (!this._hass && day.startsWith('media-source://')) return;
+    this._planSrcFor = day;
+    let url = day;
+    try {
+      if (day.startsWith('media-source://')) {
+        url = (await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: day, expires: 604800 })).url;
+      }
+    } catch (e) { /* the preview just stays empty */ }
+    if (this._hass && typeof this._hass.hassUrl === 'function' && url.startsWith('/')) url = this._hass.hassUrl(url);
+    this._planImg.src = url;
+  }
+
+  _readout(text) {
+    if (this._readoutEl) this._readoutEl.textContent = text;
+  }
+
+  _planPct(ev) {
+    const r = this._planEl.getBoundingClientRect();
+    const clamp = (v) => Math.min(100, Math.max(0, v));
+    return { x: clamp(((ev.clientX - r.left) / (r.width || 1)) * 100), y: clamp(((ev.clientY - r.top) / (r.height || 1)) * 100) };
+  }
+
+  _drawMarkers() {
+    if (!this._planEl || !this._planEl.isConnected) return;
+    this._planEl.querySelectorAll('.marker').forEach((m) => m.remove());
+    const img = this._planImg;
+    const pct = (v, dim) => {
+      if (typeof v === 'string' && v.trim().endsWith('%')) return parseFloat(v);
+      const n = parseFloat(v);
+      return isNaN(n) || !dim ? null : (n / dim) * 100;
+    };
+    this._config.elements.forEach((node, i) => {
+      if (!isObj(node) || !Array.isArray(node.at)) return;
+      const x = pct(node.at[0], img.naturalWidth);
+      const y = pct(node.at[1], img.naturalHeight);
+      if (x === null || y === null) return;
+      const m = h('div', 'marker' + (this._sel && Number(this._sel.split('.')[0]) === i ? ' sel' : ''), this._planEl);
+      m.textContent = String(i + 1);
+      m.dataset.index = String(i);
+      m.title = this._summary(node);
+      m.style.left = x + '%';
+      m.style.top = y + '%';
+      let drag = null;
+      m.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { m.setPointerCapture(ev.pointerId); } catch (e) { /* the marker still follows the pointer */ }
+        // only highlight: opening the list item or scrolling to it would move the page under the finger
+        this._select(String(i));
+        drag = { moved: false, p: null, x0: ev.clientX, y0: ev.clientY };
+      });
+      m.addEventListener('pointermove', (ev) => {
+        if (!drag) return;
+        if (!drag.moved && Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) < 4) return;
+        drag.moved = true;
+        m.classList.add('drag');
+        drag.p = this._planPct(ev);
+        m.style.left = drag.p.x + '%';
+        m.style.top = drag.p.y + '%';
+        this._readout(`${drag.p.x.toFixed(2)}%, ${drag.p.y.toFixed(2)}%`);
+      });
+      m.addEventListener('pointerup', () => {
+        const d = drag;
+        drag = null;
+        m.classList.remove('drag');
+        if (d && d.moved && d.p) {
+          this._ignoreClickUntil = Date.now() + 400;
+          this._setAt(i, d.p);
+        }
+      });
+      m.addEventListener('pointercancel', () => {
+        const wasDragging = !!drag;
+        drag = null;
+        if (wasDragging) this._drawMarkers();
+      });
+    });
+  }
+
+  // highlight only: never opens a list item and never scrolls
+  _select(key) {
+    this._sel = key;
+    const list = this._sec.elements;
+    if (list) list.body.querySelectorAll('details.item').forEach((d) => d.classList.toggle('sel', d.dataset.path === key));
+    if (this._planEl && this._planEl.isConnected) {
+      const top = Number(key.split('.')[0]);
+      this._planEl.querySelectorAll('.marker').forEach((m) => m.classList.toggle('sel', Number(m.dataset.index) === top));
+      const node = this._config.elements[top];
+      if (node) this._readout(`Selected: ${this._summary(node)}`);
+    }
+  }
+
+  // writes the position keeping the unit the element already used (px numbers or "%" strings)
+  _setAt(index, p) {
+    const node = this._config.elements[index];
+    if (!node) return;
+    const img = this._planImg;
+    const orig = Array.isArray(node.at) ? node.at : [];
+    const fmt = (v, pctVal, dim) => (typeof v === 'number' && dim ? Math.round((pctVal * dim) / 100) : `${Math.round(pctVal * 100) / 100}%`);
+    node.at = [fmt(orig[0], p.x, img.naturalWidth), fmt(orig[1], p.y, img.naturalHeight)];
+    this._emit();
+    const f = this._elForms[String(index)];
+    if (f && f.isConnected) f.data = { ...f.data, x: node.at[0], y: node.at[1] };
+    const list = this._sec.elements;
+    const title = list && list.body.querySelector(`details.item[data-path="${index}"] > summary .title`);
+    if (title) title.textContent = this._summary(node);
+    this._drawMarkers();
+    this._readout(`${node.at[0]}, ${node.at[1]}`);
+  }
+}
+
+if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, PictureElementsProEditor);
+
+if (!customElements.get(TAG)) customElements.define(TAG, PictureElementsPro);
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: TAG,
+  name: 'Picture Elements PRO',
+  description: 'A floor plan with icons, values, groups and modes placed on your own image',
+  preview: false,
+});
+console.info(`%c ${TAG.toUpperCase()} %c v${CARD_VERSION} `, 'background:#03a9f4;color:#fff', 'background:#333;color:#fff');
