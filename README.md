@@ -11,9 +11,9 @@ Picture Elements taken to a whole new level. Designed for the Home Assistant flo
 - Day and night image, glass boxes, groups, corners.
 - Works on phones, tablets and wall panels: the whole plan scales together.
 
-<img width="500" height="451" alt="PEP" src="https://github.com/user-attachments/assets/207cda7a-0d13-4206-a6cd-fa026d8f19ef" />
+<img width="500" height="451" alt="PEP" src="https://github.com/branda-ran/picture-elements-pro/blob/main/images/PEP.GIF" />
 
-<img width="500" height="721" alt="PEP Settings" src="https://github.com/user-attachments/assets/c083f04f-d9ec-4958-99f5-e94422a82813" />
+<img width="500" alt="PEP Settings" src="https://github.com/branda-ran/picture-elements-pro/blob/main/images/PEP%20Settings.png" />
 
 
 ## Installation
