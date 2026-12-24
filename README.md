@@ -15,7 +15,11 @@ Picture Elements taken to a whole new level. Designed for the Home Assistant flo
 
 ## Installation
 
-**HACS** → three dots → *Custom repositories* → add this repository as *Dashboard* → install → reload the page.
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=branda-ran&repository=picture-elements-pro&category=plugin)
+
+Use the button above, or add the repository by hand:
+
+**Home Assistant 2026.11+** → *Settings → Marketplace (Hacs) → Add from link* → paste `https://github.com/branda-ran/picture-elements-pro`, type *Dashboard* → install → reload the page.
 
 **Manual** → copy `picture-elements-pro.js` to `/config/www/`, then *Settings → Dashboards → Resources → Add*: URL `/local/picture-elements-pro.js`, type *JavaScript module*.
 
