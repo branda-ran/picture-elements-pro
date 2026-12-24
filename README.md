@@ -1,3 +1,6 @@
+[![Release](https://img.shields.io/github/v/release/branda-ran/picture-elements-pro.svg)](https://github.com/branda-ran/picture-elements-pro/releases/latest)
+[![Marketplace Custom](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![License](https://img.shields.io/github/license/branda-ran/picture-elements-pro.svg)](LICENSE)
 # Picture Elements PRO
 
 Picture Elements taken to a whole new level. Designed for the Home Assistant floor plan, but usable for any image. Add icons, values, and groups to your image, switch between different modes (lights, temperature, energy, custom...), and easily and intuitively customize the tab to match your theme.
@@ -19,7 +22,7 @@ Picture Elements taken to a whole new level. Designed for the Home Assistant flo
 
 Use the button above, or add the repository by hand:
 
-**Home Assistant 2026.11+** → *Settings → Marketplace (Hacs) → Add from link* → paste `https://github.com/branda-ran/picture-elements-pro`, type *Dashboard* → install → reload the page.
+**Home Assistant 2026.10+** → *Settings → Marketplace (On Home Assistant 2026.10 or older, use HACS instead) → Add from link* → paste `https://github.com/branda-ran/picture-elements-pro`, type *Dashboard* → install → reload the page.
 
 **Manual** → copy `picture-elements-pro.js` to `/config/www/`, then *Settings → Dashboards → Resources → Add*: URL `/local/picture-elements-pro.js`, type *JavaScript module*.
 
