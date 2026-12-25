@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0]
+
+A different background for each mode, and undo / redo in the editor.
+
+### Added
+- A mode can have its own background image (`image: {day, night}` in the mode), for example another plan for a security or climate view. It fades over the old image, is loaded the first time the mode is used and fills the same frame as the main image, so every element stays in place. The editor has a "Background image" section in every mode.
+- Undo and redo buttons at the top of the editor. Each batch of edits is one step (up to 60); edits still waiting to be sent are included, and a change made in the code editor of the dialog is a step too.
+
+### Changed
+- Day / night is now detected whenever `image.night_when` is set, so modes can have a night image even if the main image has none.
+
 ## [1.1.0]
 
 A faster visual editor, YAML editing per element and more control over corners.

@@ -29,7 +29,7 @@ Use the button above, or add the repository by hand:
 ## Quick start
 
 1. Edit a dashboard → *Add card* → **Picture Elements PRO**.
-2. In *Plan image* enter the image (`/local/plan.png` or `media-source://image_upload/…`).
+2. In *Image* enter the image (`/local/plan.png` or `media-source://image_upload/…`).
 3. In *Elements* press **Spot**, choose the entity (and the power / temperature sensors if you like).
 4. In *Plan preview* drag the numbered marker where you want it.
 
@@ -67,7 +67,7 @@ Use your own modes with `modes:` (it replaces these three), or `modes: false` fo
 | Option | Default | What it does |
 |---|---|---|
 | `image.day` | required | image |
-| `image.night`, `image.night_when` | | night image, shown when `night_when` (a binary_sensor, input_boolean or `sun.sun`) is on / below the horizon |
+| `image.night`, `image.night_when` | | night image, shown when `night_when` (a binary_sensor, input_boolean or `sun.sun`) is on / below the horizon. The modes' night images need `night_when` too |
 | `image.fade` | 600 | fade time in ms |
 | `image.size` | read from the image | `[width, height]`, only if you want layout before the image loads |
 | `scale` | 1 | size of all icons and texts |
@@ -195,9 +195,14 @@ modes:
     icon: mdi:cctv
     content: security
     as: icon                       # show spot.security as an icon instead of a value
+    image:                         # optional: another background while this mode is selected
+      day: /local/plan-security.png
+      night: /local/plan-security-night.png
 ```
 
 A mode can also have `steps` or `color_scale` to colour the values it shows.
+
+**Background image of a mode.** While the mode is selected its `image.day` replaces the main image (`image.night` at night; without it the day image is used). It fades over the old one and is loaded the first time the mode is used. It fills the same frame as the main image, so use an image with the same proportions: a different shape is cropped and every element stays where it is. Telling day from night needs `image.night_when` on the card.
 
 ## Colour steps
 

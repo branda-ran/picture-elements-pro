@@ -1,13 +1,13 @@
 /*!
  * Picture Elements PRO
-Picture Elements taken to a whole new level. 
-Designed for the Home Assistant floor plan, but usable for any image. 
-Add icons, values, and groups to your image, switch between different modes (lights, temperature, energy, custom...), 
-and easily and intuitively customize the tab to match your theme.
+ * Picture Elements taken to a whole new level.
+ * Designed for the Home Assistant floor plan, but usable for any image.
+ * Add icons, values, and groups to your image, switch between different modes (lights, temperature, energy, custom...),
+ * and easily and intuitively customize the tab to match your theme.
  */
 
 const TAG = 'picture-elements-pro';
-const CARD_VERSION = '1.1.0';
+const CARD_VERSION = '1.2.0';
 
 // Sizes are plan pixels: at scale 1 an icon is 5% and a text 1.9% of the plan width
 // (50 px / 19 px on a plan shown 1000 px wide) and they follow the plan when it is resized.
@@ -644,12 +644,10 @@ const STYLES = `
   ha-card { overflow: hidden; position: relative; }
   .wrap { position: relative; width: 100%; overflow: hidden; }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-  .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
-        user-select: none; -webkit-user-drag: none; transition: opacity var(--pep-fade, 600ms) ease; }
-  .bg.night { opacity: 0; }
-  .stage.night .bg.night { opacity: 1; }
-  .stage.night .bg.day { opacity: 0; }
-  .layer { position: absolute; inset: 0; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; opacity: 0;
+        pointer-events: none; user-select: none; -webkit-user-drag: none; transition: opacity var(--pep-fade, 600ms) ease; }
+  .bg.on { opacity: 1; }
+  .layer { position: absolute; inset: 0; z-index: 1000000; }
 
   /* .pos anchors the point and is never transformed; .anim takes the user's transform */
   .pos { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex;
@@ -784,10 +782,14 @@ class PictureElementsPro extends HTMLElement {
     this._card = h('ha-card', null, root);
     this._wrap = h('div', 'wrap', this._card);
     this._stage = h('div', 'stage', this._wrap);
-    this._imgDay = h('img', 'bg day', this._stage);
-    this._imgNight = h('img', 'bg night', this._stage);
-    this._imgDay.draggable = this._imgNight.draggable = false;
     this._layer = h('div', 'layer', this._stage);
+    clearTimeout(this._bgTimer);
+    this._bgs = new Map(); // background images: main day / night and one pair per mode that has its own image
+    this._bgSrc = this._bgSources();
+    this._bgCurrent = null;
+    this._bgToken = 0;
+    this._z = 0;
+    this._night = false;
     this._chips = h('div', 'modes', root);
     if (this._cfg.image.fade !== undefined) this.style.setProperty('--pep-fade', this._cfg.image.fade + 'ms');
     this._applyAppearance();
@@ -840,6 +842,7 @@ class PictureElementsPro extends HTMLElement {
     try { localStorage.setItem(this._storageKey, id || ''); } catch (e) { /* storage not available */ }
     this._renderChips();
     this._updateAll(true);
+    this._applyBg();
   }
 
   _modeObj() {
@@ -1006,9 +1009,12 @@ class PictureElementsPro extends HTMLElement {
 
   _updateNight() {
     const img = this._cfg.image;
-    if (!img.night || !img.night_when || !this._hass) return;
+    if (!img.night_when || !this._hass) return;
     const st = this._hass.states[img.night_when];
-    this._stage.classList.toggle('night', !!st && NIGHT_STATES.includes(st.state));
+    const night = !!st && NIGHT_STATES.includes(st.state);
+    if (night === this._night) return;
+    this._night = night;
+    this._applyBg();
   }
 
   // ---- images -----------------------------------------------------------------------
@@ -1024,18 +1030,84 @@ class PictureElementsPro extends HTMLElement {
     return typeof hass.hassUrl === 'function' && src.startsWith('/') ? hass.hassUrl(src) : src;
   }
 
+  // ---- backgrounds: main day / night, plus an optional pair per mode. They all fill the plan's frame (object-fit: cover)
+  _bgSources() {
+    const src = new Map([['main:day', this._cfg.image.day]]);
+    if (this._cfg.image.night) src.set('main:night', this._cfg.image.night);
+    for (const m of this._modes) {
+      if (!m.image || !m.image.day) continue;
+      src.set(`m:${m.id}:day`, m.image.day);
+      if (m.image.night) src.set(`m:${m.id}:night`, m.image.night);
+    }
+    return src;
+  }
+
+  _bgKey() {
+    const m = this._modeObj();
+    if (m && m.image && m.image.day) return this._night && m.image.night ? `m:${m.id}:night` : `m:${m.id}:day`;
+    return this._night && this._cfg.image.night ? 'main:night' : 'main:day';
+  }
+
+  _layerFor(key) {
+    let L = this._bgs.get(key);
+    if (!L) {
+      const img = h('img');
+      img.className = 'bg';
+      img.draggable = false;
+      img.dataset.bg = key;
+      this._stage.insertBefore(img, this._layer);
+      L = { img, ready: null };
+      this._bgs.set(key, L);
+    }
+    return L;
+  }
+
+  // an image is requested the first time it is needed (a mode's image when the mode is first selected)
+  _ensureBg(key) {
+    const L = this._layerFor(key);
+    if (!L.ready) {
+      L.img.onerror = () => this._warnOnce(`cannot load the image of ${key}`);
+      L.ready = this._resolveUrl(this._bgSrc.get(key)).then(async (url) => {
+        L.img.src = url;
+        try { await L.img.decode(); } catch (e) { /* it is shown anyway */ }
+        return L;
+      });
+    }
+    return L.ready;
+  }
+
+  // the new image fades in over the old one, which is removed afterwards: no dip in between
+  async _applyBg() {
+    if (!this._hass || !this._bgSrc) return;
+    const key = this._bgKey();
+    if (key === this._bgCurrent) return;
+    const token = ++this._bgToken;
+    const L = await this._ensureBg(key);
+    if (token !== this._bgToken) return;
+    this._bgCurrent = key;
+    L.img.style.zIndex = String(++this._z);
+    L.img.classList.add('on');
+    const fade = this._cfg.image.fade !== undefined ? this._cfg.image.fade : 600;
+    clearTimeout(this._bgTimer);
+    this._bgTimer = setTimeout(() => {
+      for (const [k, l] of this._bgs) if (k !== this._bgCurrent) l.img.classList.remove('on');
+    }, fade + 50);
+  }
+
   async _loadImages() {
     const cfg = this._cfg.image;
-    const day = await this._resolveUrl(cfg.day);
+    const L = this._layerFor('main:day');
     if (!this._W) {
-      this._imgDay.onload = () => {
+      L.img.onload = () => {
         if (this._W) return;
-        try { this._init(this._imgDay.naturalWidth, this._imgDay.naturalHeight); } catch (e) { this._fail(e); }
+        try { this._init(L.img.naturalWidth, L.img.naturalHeight); } catch (e) { this._fail(e); }
       };
     }
-    this._imgDay.onerror = () => this._fail(new Error(`cannot load the image: ${cfg.day}`));
-    this._imgDay.src = day;
-    if (cfg.night) this._imgNight.src = await this._resolveUrl(cfg.night);
+    L.img.onerror = () => this._fail(new Error(`cannot load the image: ${cfg.day}`));
+    L.ready = this._resolveUrl(cfg.day).then((url) => { L.img.src = url; return L; });
+    await L.ready;
+    if (cfg.night) this._ensureBg('main:night'); // ready for dusk
+    this._applyBg();
   }
 
   _fail(e) {
@@ -1255,6 +1327,10 @@ const EDITOR_CSS = `
   button.btn.danger { color: var(--error-color, #db4437); }
   button.btn.tool { padding: 2px 6px; border-color: transparent; }
   button.btn.tool.on { color: var(--primary-color); background: var(--secondary-background-color); }
+  button.btn:disabled { opacity: .35; cursor: default; background: transparent; }
+  .history { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; gap: 4px; padding: 4px 0 8px;
+             background: var(--ha-card-background, var(--card-background-color, transparent)); }
+  .history button.btn { padding: 6px 10px; border-color: var(--divider-color); }
   .item { margin: 8px 0; }
   .item.sel { border-color: var(--primary-color); }
   .item > summary { padding: 8px 10px; font-weight: 400; min-height: 24px; }
@@ -1326,6 +1402,8 @@ class PictureElementsProEditor extends HTMLElement {
     this._emitDelay = 200; // changes are sent to Home Assistant in one go (it redraws the preview each time)
     this._emitTimer = 0;
     this._timers = {};
+    this._hist = []; // snapshots of the configuration, for undo / redo
+    this._hi = -1;
     loadHaComponents();
   }
 
@@ -1335,6 +1413,7 @@ class PictureElementsProEditor extends HTMLElement {
     const next = clone(config || {});
     if (this._config && JSON.stringify(next) === JSON.stringify(this._config)) return; // HA echoing our config
     this._config = next;
+    this._pushHistory();
     this._renderAll();
   }
 
@@ -1352,14 +1431,44 @@ class PictureElementsProEditor extends HTMLElement {
 
   _emit() {
     if (!this._emitDelay) return this._flush();
+    if (this._undoBtn) { this._undoBtn.disabled = false; this._redoBtn.disabled = true; }
     clearTimeout(this._emitTimer);
     this._emitTimer = setTimeout(() => this._flush(), this._emitDelay);
   }
 
-  _flush() {
+  _flush(keepHistory) {
     clearTimeout(this._emitTimer);
     this._emitTimer = 0;
+    if (!keepHistory) this._pushHistory();
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clone(this._config) }, bubbles: true, composed: true }));
+  }
+
+  // one history step per batch of edits sent to Home Assistant
+  _pushHistory() {
+    const snap = JSON.stringify(this._config);
+    if (snap === this._hist[this._hi]) return;
+    this._hist.splice(this._hi + 1);
+    this._hist.push(snap);
+    if (this._hist.length > 60) this._hist.shift();
+    this._hi = this._hist.length - 1;
+    this._updateHistory();
+  }
+
+  _updateHistory() {
+    if (!this._undoBtn) return;
+    this._undoBtn.disabled = !(this._hi > 0 || this._emitTimer);
+    this._redoBtn.disabled = this._hi >= this._hist.length - 1 || !!this._emitTimer;
+  }
+
+  _step(delta) {
+    if (this._emitTimer) this._flush(); // what is still waiting becomes a step first
+    const j = this._hi + delta;
+    if (j < 0 || j >= this._hist.length) return;
+    this._hi = j;
+    this._config = JSON.parse(this._hist[j]);
+    this._sel = null;
+    this._renderAll();
+    this._flush(true);
   }
 
   _later(key, fn) {
@@ -1528,6 +1637,13 @@ class PictureElementsProEditor extends HTMLElement {
     this._sec = {};
     this._elForms = {};
     this._planEl = this._planImg = null;
+    const bar = h('div', 'history', root);
+    this._undoBtn = this._btn('', 'mdi:undo', () => this._step(-1));
+    this._redoBtn = this._btn('', 'mdi:redo', () => this._step(1));
+    this._undoBtn.title = this._undoBtn.ariaLabel = 'Undo';
+    this._redoBtn.title = this._redoBtn.ariaLabel = 'Redo';
+    bar.append(this._undoBtn, this._redoBtn);
+    this._updateHistory();
     for (const [key, title, icon, builder] of SECTIONS) {
       this._sec[key] = this._details(root, 'sec:' + key, icon, title, undefined, (body) => this[builder](body));
     }
@@ -1659,6 +1775,16 @@ class PictureElementsProEditor extends HTMLElement {
         }, {
           icon_color: 'grey, amber, primary, #hex or var(--x)', content: 'icon, power, temp or a field name',
         }));
+        this._sub(body, `m${i}:img`, 'mdi:image-outline', 'Background image', (b) => {
+          b.append(this._fieldsForm([fld.nested('image', 'day'), fld.nested('image', 'night')], m, () => this._emit(), {
+            image_day: 'Image (day)', image_night: 'Image (night, optional)',
+          }, {
+            image_day: 'Shown instead of the main image while this mode is selected. Leave empty to keep the main image.',
+            image_night: 'Same format as the main image. Needs the night entity set in the Image section.',
+          }));
+          h('div', 'hint', b).textContent = 'Use an image with the same proportions as the main one: it fills the same frame '
+            + '(a different shape is cropped), so every element stays where it is.';
+        });
         this._sub(body, `m${i}:adv`, 'mdi:cog-outline', 'Advanced', (b) => this._colorSteps(b, m, 'The colour of the values shown by this mode'));
       },
     }).d;
