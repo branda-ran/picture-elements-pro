@@ -6,9 +6,9 @@ A different background for each mode, cameras as images, and a more complete edi
 
 ### Added
 - A mode can have its own background image (`image: {day, night}` in the mode), for example another plan for a security or climate view. It fades over the old image, is loaded the first time the mode is used and fills the same frame as the main image, so every element stays in place. The editor has a "Background image" section in every mode.
-- Images can be picked from the Home Assistant media browser in the editor, and can also be a camera or an image entity (the plan, the night image or a mode's image). The picture is followed when the entity changes, and the plan follows its size.
 - The image of a mode is now an overlay on the main image, with opacity, blend mode, scale, rotation, position, fit and CSS filters, and a live preview in the editor.
-- At the top of the editor, : edit the whole card as YAML, and copy the card in the HA editor, undo and redo buttons. Each batch of edits is one step (up to 60); edits still waiting to be sent are included, and a change made in the code editor of the dialog is a step too.
+- Images can be picked from the Home Assistant media browser in the editor, and can also be a camera or an image entity (the plan, the night image or a mode's image). The picture is followed when the entity changes, and the plan follows its size.
+- At the top of the editor, : edit the whole card as YAML, copy the card in the HA editor and undo and redo buttons. Each batch of edits is one step (up to 60); edits still waiting to be sent are included, and a change made in the code editor of the dialog is a step too.
 
 ### Changed
 - The main image always stays visible and sets the size and proportions of the plan. Transparent areas of a mode's image now show it.
