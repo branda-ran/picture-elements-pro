@@ -17,7 +17,6 @@ A different background for each mode, cameras as images, and a more complete edi
 
 ### Internal
 - The source code is now split into modules (`src/`) and bundled into a single file, `dist/picture-elements-pro.js`.
-- The bundle is built automatically by GitHub Actions.
 
 ## [1.1.0]
 
