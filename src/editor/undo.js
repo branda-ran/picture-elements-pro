@@ -23,9 +23,37 @@ export const withUndo = (Base) => class extends Base {
     if (j < 0 || j >= this._hist.length) return;
     this._hi = j;
     this._config = JSON.parse(this._hist[j]);
-    this._sel = null;
+    // the selection stays, so undoing a point does not stop the drawing
+    if (this._sel !== null && !(this._config.elements || [])[Number(this._sel.split('.')[0])]) this._sel = null;
+    if (this._selArea !== null && !(this._config.areas || [])[this._selArea]) this._selArea = null;
+    const restore = this._holdScroll();
     this._renderAll();
     this._flush(true);
+    restore();
+  }
+
+  // every box around the editor that scrolls (the dialog of Home Assistant, the page), through shadow roots
+  _scrollers() {
+    const list = [];
+    for (let n = this; n; n = n.assignedSlot || n.parentNode || n.host) {
+      if (n.nodeType === 1 && n.scrollTop > 0) list.push([n, n.scrollTop]);
+    }
+    return list;
+  }
+
+  // while the editor is drawn again its height is kept, and the scroll position is put back
+  _holdScroll() {
+    const saved = this._scrollers();
+    this.style.display = 'block';
+    this.style.minHeight = this.offsetHeight + 'px';
+    const put = () => saved.forEach(([n, top]) => { n.scrollTop = top; });
+    return () => {
+      put();
+      requestAnimationFrame(put);
+      clearTimeout(this._holdTimer);
+      // by now forms and plan image have taken their place
+      this._holdTimer = setTimeout(() => { this.style.minHeight = ''; put(); }, 400);
+    };
   }
 
   // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes; text fields and code editors keep their own undo

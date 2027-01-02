@@ -1,6 +1,6 @@
 import { h } from '../../utils/common.js';
 import { parseUnit } from '../../utils/units.js';
-import { fld, grid } from '../fields.js';
+import { fld, grid, when } from '../fields.js';
 
 // Corners section
 export const withCorners = (Base) => class extends Base {
@@ -8,7 +8,7 @@ export const withCorners = (Base) => class extends Base {
     const c = this._config;
     body.append(this._fieldsForm([
       fld.bool('corners_symmetric'),
-      grid(fld.nested('corners_size', 'width', parseUnit), fld.nested('corners_size', 'height', parseUnit)),
+      grid(...['width', 'height'].map((k) => when(fld.nested('corners_size', k, parseUnit), (n) => !n.corners_symmetric || !!(n.corners_size || {})[k]))),
     ], c, () => this._emit(), {
       corners_symmetric: 'Same size for all corners', corners_size_width: 'Width of every corner', corners_size_height: 'Height of every corner',
     }, {

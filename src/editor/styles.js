@@ -44,5 +44,19 @@ export const EDITOR_CSS = `
             text-align: center; cursor: grab; touch-action: none; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
   .marker.sel { background: var(--accent-color, #ff9800); z-index: 2; transform: scale(1.25); }
   .marker.drag { cursor: grabbing; }
+  .shapes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .shapes path { fill: var(--primary-color); fill-opacity: .12; stroke: var(--primary-color); stroke-width: 2px;
+                 stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: all; cursor: pointer; }
+  .shapes path.sel { fill: var(--accent-color, #ff9800); fill-opacity: .25; stroke: var(--accent-color, #ff9800); stroke-dasharray: none; }
+  .shapes path.line { fill: none; stroke-width: 5px; stroke-dasharray: none; pointer-events: stroke; }
+  .vertex { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; box-sizing: border-box; z-index: 3;
+            background: var(--accent-color, #ff9800); border: 2px solid #fff; cursor: grab; touch-action: none; }
+  .vertex.mid { width: 14px; height: 14px; margin: -7px 0 0 -7px; opacity: .55; cursor: copy; }
+  .guide { border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; scroll-margin-top: 56px; min-height: 96px; box-sizing: border-box; }
+  .guide.active { border: 2px solid var(--accent-color, #ff9800); }
+  .guide .toolbar { margin: 8px 0 0; }
+  button.btn.cta, button.btn.cta:hover { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .plan.drawing, .plan.drawing .shapes path { cursor: crosshair; }
+  .plan.drawing .marker { pointer-events: none; opacity: .35; } /* a point can be placed under a marker */
   .readout { font-size: 12px; color: var(--secondary-text-color); margin-top: 6px; min-height: 16px; }
 `;

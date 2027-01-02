@@ -7,6 +7,7 @@ Everything you can set in **Picture Elements PRO**. For installation and a quick
 - [Card options](#card-options)
 - [Spot](#spot)
 - [States](#states)
+- [Areas](#areas)
 - [Label](#label)
 - [Group](#group)
 - [Corners](#corners)
@@ -55,6 +56,8 @@ Use your own modes with `modes:` (it replaces these three), or `modes: false` fo
 | `scale` | 1 | size of all icons and texts |
 | `modes`, `default_mode`, `mode_bar` | 3 modes, none, true | see [Modes in detail](#modes-in-detail); `mode_bar: false` hides the buttons |
 | `colors` | theme | `on`, `off`, `unavailable` icon colours |
+| `idle_return` | 0 (never) | seconds without touches after which the card goes back to `default_mode` and leaves the zoom |
+| `badge` (in a mode) | Lights only | `true` = counter of the card's lights that are on, or a list of entities to count |
 | `state_color` | true | `false` = icons keep the neutral colour even when on |
 | `glow`, `glow_opacity` | on, 0.5 | see [Glow](#glow) |
 | `appearance` | theme | glass / box / corner / buttons look, see [Appearance](#appearance) |
@@ -109,6 +112,55 @@ Change the look of a spot for a state. The first rule that matches wins.
 ```
 
 A rule can set `icon`, `color`, `glow`, `anim`, `hidden`, `tap_action`, `hold_action`. For several conditions at once write `when` as a list: all of them must be true. A condition can be `{entity, state, not, above, below, attribute}`.
+
+## Areas
+
+Polygons drawn above the images and below the elements.
+
+```yaml
+areas:
+  - name: Living room
+    points: [['10%', '12%'], ['45%', '12%'], ['45%', '38%'], ['30%', '50%'], ['10%', '50%']]
+    entity: light.sofa          # optional: tap toggles it, long press opens it
+    temp: sensor.living_temp    # optional: fill colour in the Temperature mode
+    stroke: grey
+    dash: [8, 6]
+    states:
+      - when:                   # both on
+          - { entity: light.sofa, state: 'on' }
+          - { entity: light.table, state: 'on' }
+        fill: amber
+        fill_opacity: 0.45
+        blend: screen
+      - when:                   # at least one on
+          any:
+            - { entity: light.sofa, state: 'on' }
+            - { entity: light.table, state: 'on' }
+        fill: amber
+        fill_opacity: 0.2
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `area` | | id of a Home Assistant area (the usual reference): its lights give the colour and are toggled by a tap, its temperature and humidity sensors feed the modes |
+| `entity` | | custom main entity, instead of the area: colour, tap, long press and states follow it |
+| `points` | required | `[x, y]` corners, in image pixels or `%`. At least 3 (the editor draws up to 10) |
+| `circle` | | `{at: [x, y], radius: '10%'}` instead of `points`. The radius is in pixels or `%` of the width |
+| `corner_radius` | 0 | rounded corners, in plan units |
+| `gradient`, `gradient_angle` | none, 0 | the fill fades to transparent: `radial` from the centre, `linear` from a middle line to both sides (90 = top and bottom) |
+| `background` | | image inside the shape: `day`, `night` and the same adjustments as the image of a mode (`opacity`, `blend`, `fit`, `scale`, `rotation`, `x`, `y`, `filter`). A rule can set `background_opacity` |
+| `fill`, `fill_opacity` | from the entity or lights | fill colour and opacity |
+| `stroke`, `stroke_width`, `stroke_opacity` | none, 2, 1 | border. The width is in plan units: 2 is 2 px on a plan 1000 px wide |
+| `dash` | solid | dash and gap, e.g. `[8, 6]` |
+| `blend` | normal | CSS `mix-blend-mode` |
+| `states` | | rules: `when` plus any of the options above, or `hidden: true`. The first match wins |
+| `lights` | | list of lamps: the fill takes their colour, stronger the brighter they are. A matching rule wins over it. Tap turns them all on or off (unless `entity` or `tap_action` is set) |
+| `closed` | true | `false` = an open line (2 points or more), coloured on the border: doors, windows, cables |
+| `flow` | off | `true` or `reverse`: the dashes move. Also in `states` |
+| `tap_action: {action: zoom}` | | zooms the plan on the area (also for `hold_action` and `double_tap_action`); tap again, the button or Esc to go back |
+| `temp`, `power`, custom | | in the mode with that content, the fill follows the value (`steps`, `color_scale`). State rules are not applied there |
+| `show_in`, `hide_in`, `visible_if` | | as for spots. Areas are also shown when no mode is selected |
+| `entity`, `tap_action`, `hold_action`, `double_tap_action` | | an area without any of these lets clicks through |
 
 ## Label
 
@@ -253,7 +305,7 @@ These can also be set by a theme or by card-mod.
 
 ## Visual editor
 
-Everything can be done in the visual editor, which has these sections: *Image*, *General*, *Modes*, *Elements*, *Corners* and *Plan preview*. Add an element with **Spot**, **Label** or **Group**, fill in its entities, then drag its numbered marker on the preview (or click the plan to place the selected element). Positions keep the unit you already used, pixels or percent.
+Everything can be done in the visual editor, which has these sections: *Image*, *General*, *Modes*, *Elements*, *Areas*, *Corners* and *Plan preview*. Only the preview is open at start: it has the buttons to add spots, labels, groups, areas, circles and lines, and **Settings** opens the options of the selected one. Add an element with **Spot**, **Label** or **Group**, fill in its entities, then drag its numbered marker on the preview (or click the plan to place the selected element). Positions keep the unit you already used, pixels or percent.
 
 At the top of the editor:
 

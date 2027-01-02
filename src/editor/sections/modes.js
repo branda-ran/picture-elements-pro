@@ -1,6 +1,6 @@
 import { DEFAULT_MODES } from '../../constants.js';
 import { clone, h } from '../../utils/common.js';
-import { fld, grid, imageFields, opts, setKey } from '../fields.js';
+import { fld, grid, opts, setKey, when } from '../fields.js';
 import { BLEND_MODES, styleOverlay } from '../../utils/overlay.js';
 
 // Modes section
@@ -73,11 +73,14 @@ export const withModes = (Base) => class extends Base {
         body.append(this._fieldsForm([
           grid(fld.text('id'), fld.text('name')),
           fld.icon('icon'),
-          grid(fld.text('icon_color'), fld.text('icon_color_active')),
-          grid(fld.text('content'), fld.select('as', ['auto', 'icon', 'text'], 'auto')),
+          grid(when(fld.text('icon_color'), (n) => !!(n.icon || n.icon_color)), when(fld.text('icon_color_active'), (n) => !!(n.icon || n.icon_color_active))),
+          grid(fld.text('content'), when(fld.select('as', ['auto', 'icon', 'text'], 'auto'), (n) => !!n.as || (!!n.content && n.content !== 'icon'))),
+          // a list of entities (YAML) is kept as it is while the switch stays on
+          { name: 'badge', selector: { boolean: {} }, get: (n) => !!n.badge,
+            set: (n, v) => { if (!v) delete n.badge; else if (!Array.isArray(n.badge)) n.badge = true; } },
         ], m, () => { this._emit(); api.t.textContent = label(); this._modesChanged(); }, {
           id: 'Id', name: 'Button text', icon: 'Button icon', icon_color: 'Icon colour', icon_color_active: 'Icon colour when active',
-          content: 'Spots show', as: 'Shown as',
+          content: 'Spots show', as: 'Shown as', badge: 'Counter of the lights on',
         }, {
           icon_color: 'grey, amber, primary, #hex or var(--x)', content: 'icon, power, temp or a field name',
         }));
@@ -92,7 +95,7 @@ export const withModes = (Base) => class extends Base {
     const box = (n, create) => { if (!n.image && create) n.image = {}; return n.image; };
     const has = !!(m.image && m.image.day);
     let refresh = () => {};
-    parent.append(this._fieldsForm([...imageFields('day', box), ...imageFields('night', box)], m, () => {
+    this._imageBlock(parent, m, box, ['day', 'night'], () => {
       if (m.image && !m.image.day && !m.image.night) delete m.image;
       this._emit();
       if (has !== !!(m.image && m.image.day)) api.rebuild(); else refresh();
@@ -102,7 +105,7 @@ export const withModes = (Base) => class extends Base {
     }, {
       day_media: 'Placed over the main image while this mode is selected. The main image keeps giving the plan its shape.',
       night_media: 'Needs the night entity set in the Image section. It uses the same adjustments.',
-    }));
+    });
     if (!has) return;
 
     const view = h('div', 'ovprev', parent);
@@ -123,9 +126,14 @@ export const withModes = (Base) => class extends Base {
     base.addEventListener('load', () => refresh());
     refresh();
 
+    this._adjustForm(parent, m.image, refresh, () => api.rebuild(), 'Blend with the main image');
+  }
+
+  // opacity, blending, size, position, filter of an image laid over another
+  _adjustForm(parent, image, refresh, rebuild, blendLabel) {
     const slider = (name, min, max, step, def) => fld.num(name, { min, max, step, def, mode: 'slider' });
     // a position written in pixels (a number, in YAML) keeps its unit
-    const pos = (name) => (typeof m.image[name] === 'number' ? fld.unit(name) : {
+    const pos = (name) => (typeof image[name] === 'number' ? fld.unit(name) : {
       ...slider(name, -100, 100, 0.5, 0),
       get: (n) => parseFloat(n[name]) || 0,
       set: (n, v) => setKey(n, name, Number(v) ? `${Number(v)}%` : undefined),
@@ -143,18 +151,18 @@ export const withModes = (Base) => class extends Base {
       slider('rotation', -180, 180, 1, 0),
       grid(pos('x'), pos('y')),
       fld.text('filter'),
-    ], m.image, () => { this._emit(); refresh(); }, {
-      opacity: 'Opacity', blend: 'Blend with the main image', fit: 'Fit', scale: 'Scale', stretch_x: 'Horizontal stretch', stretch_y: 'Vertical stretch', rotation: 'Rotation (°)',
-      x: `Horizontal position${typeof m.image.x === 'number' ? ' (px or %)' : ' (%)'}`,
-      y: `Vertical position${typeof m.image.y === 'number' ? ' (px or %)' : ' (%)'}`, filter: 'CSS filter',
+    ], image, () => { this._emit(); refresh(); }, {
+      opacity: 'Opacity', blend: blendLabel, fit: 'Fit', scale: 'Scale', stretch_x: 'Horizontal stretch', stretch_y: 'Vertical stretch', rotation: 'Rotation (°)',
+      x: `Horizontal position${typeof image.x === 'number' ? ' (px or %)' : ' (%)'}`,
+      y: `Vertical position${typeof image.y === 'number' ? ' (px or %)' : ' (%)'}`, filter: 'CSS filter',
     }, {
-      fit: 'Only matters when its shape differs from the main image',
+      fit: 'Only matters when its shape differs from the frame',
       filter: 'e.g. brightness(1.2) saturate(0.5) blur(2px)',
     }));
     h('div', 'toolbar', parent).append(this._btn('Reset adjustments', 'mdi:restore', () => {
-      ['opacity', 'blend', 'fit', 'scale', 'stretch_x', 'stretch_y', 'rotation', 'x', 'y', 'filter'].forEach((k) => delete m.image[k]);
+      ['opacity', 'blend', 'fit', 'scale', 'stretch_x', 'stretch_y', 'rotation', 'x', 'y', 'filter'].forEach((k) => delete image[k]);
       this._emit();
-      api.rebuild();
+      rebuild();
     }));
   }
 };

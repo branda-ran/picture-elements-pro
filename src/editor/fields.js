@@ -14,6 +14,12 @@ export const ENTITY = { entity: {} };
 // ---- small field kit: a field knows its form selector and how to read / write the config node
 export const grid = (...fields) => ({ _grid: fields });
 export const flatFields = (fields) => fields.flatMap((f) => f._grid || [f]);
+export const visibleFields = (fields, node) => fields
+  .map((f) => (f._grid ? { _grid: f._grid.filter((g) => !g.show || g.show(node)) } : f))
+  .filter((f) => (f._grid ? f._grid.length : !f.show || f.show(node)));
+export const when = (field, show) => ({ ...field, show });
+// two options that replace each other: the other one is offered only while this one is empty
+export const either = (field, other) => when(field, (n) => n[field.name] !== undefined || n[other] === undefined);
 export const toSchema = (fields) => fields.map((f) => (f._grid
   ? { type: 'grid', name: '', schema: f._grid.map((g) => ({ name: g.name, selector: g.selector })) }
   : { name: f.name, selector: f.selector }));
@@ -74,9 +80,9 @@ export const fld = {
     },
   }),
   // tap / hold / double tap: default | none | more-info | toggle | navigate (+ whatever was set in YAML)
-  action: (node, key) => {
+  action: (node, key, extra = []) => {
     const cur = node[key] && node[key].action;
-    const list = ['default', 'none', 'more-info', 'toggle', 'navigate'];
+    const list = ['default', 'none', 'more-info', 'toggle', 'navigate', ...extra];
     const options = opts(list);
     if (cur && !list.includes(cur)) options.push({ value: '__keep', label: `${cur} (set in YAML)` });
     return {
@@ -102,9 +108,12 @@ export const fld = {
 // box(node, create) returns the object that holds `key`
 export function imageFields(key, box) {
   const cur = (n) => { const o = box(n); return o ? o[key] : undefined; };
+  const nightOk = (n) => { const o = box(n); return key !== 'night' || !!(o && (o.day || o.night)); };
   return [
     {
       name: `${key}_media`, sync: true,
+      // a file or an entity: once one is chosen the other field goes away. The night image waits for the day one
+      show: (n) => nightOk(n) && !IMAGE_ENTITY_RE.test(cur(n) || ''),
       selector: { media: { accept: ['image/*'] } },
       get: (n) => { const v = cur(n); return v && !IMAGE_ENTITY_RE.test(v) ? { media_content_id: v, media_content_type: '' } : undefined; },
       set: (n, v, d) => {
@@ -121,6 +130,7 @@ export function imageFields(key, box) {
     },
     {
       name: `${key}_entity`, sync: true,
+      show: (n) => nightOk(n) && (!cur(n) || IMAGE_ENTITY_RE.test(cur(n))),
       selector: { entity: { domain: ['camera', 'image'] } },
       get: (n) => { const v = cur(n); return v && IMAGE_ENTITY_RE.test(v) ? v : undefined; },
       set: () => {},

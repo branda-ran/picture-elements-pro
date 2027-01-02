@@ -9,7 +9,32 @@ export const STYLES = `
   .bg.overlay { z-index: 500000; }
   .bg.overlay.on { opacity: var(--pep-overlay-opacity, 1); }
   .still .bg { transition: none; }
-  .layer { position: absolute; inset: 0; z-index: 1000000; }
+  .layer { position: absolute; inset: 0; z-index: 1000000; pointer-events: none; }
+  .layer > * { pointer-events: auto; } /* the empty parts of the layer let the clicks reach the areas */
+
+  .area { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 600000; overflow: visible; pointer-events: none; }
+  .area.hidden { display: none; }
+  .area path.shape { stroke-linejoin: round; outline: none; transition: fill var(--pep-fade, 600ms), fill-opacity var(--pep-fade, 600ms), stroke var(--pep-fade, 600ms); }
+  .area stop { transition: stop-color var(--pep-fade, 600ms); }
+  .area-bg { position: absolute; z-index: 600000; overflow: hidden; pointer-events: none; }
+  .area-bg.hidden { display: none; }
+  .area-bg img { display: block; width: 100%; height: 100%; }
+  .area path.hit { pointer-events: all; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  .area path.line { fill: none; stroke-linecap: butt; }
+  .area path.hit-line { stroke: transparent; stroke-width: calc(30px / var(--pep-k, 1)); pointer-events: stroke; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .area .flow { animation: pep-flow var(--pep-flow-time) linear infinite; }
+  .area .flow.reverse { animation-direction: reverse; }
+  @keyframes pep-flow { to { stroke-dashoffset: calc(-1 * var(--pep-dash)); } }
+  .still .area path, .still .area stop { transition: none; }
+  .kbd .area path.hit:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
+  .kbd .area .hit-line:focus-visible { stroke: color-mix(in srgb, var(--primary-color, #03a9f4) 50%, transparent); }
+
+  .stage.zooming { transition: transform .35s ease; }
+  .stage.zoomed .corner { display: none; }
+  .unzoom { position: absolute; top: 8px; right: 8px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; padding: 0; color: var(--primary-text-color);
+            border: 1px solid var(--divider-color); background: var(--ha-card-background, var(--card-background-color, rgba(30,30,30,.8))); }
+  .unzoom[hidden] { display: none; }
 
   /* .pos anchors the point and is never transformed; .anim takes the user's transform */
   .pos { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex;
@@ -73,6 +98,11 @@ export const STYLES = `
           box-shadow: var(--pep-chip-shadow, var(--ha-card-box-shadow, none));
           -webkit-backdrop-filter: var(--pep-chip-backdrop, none); backdrop-filter: var(--pep-chip-backdrop, none); }
   .chip.icon-only { padding: 0; width: var(--pep-chip-height, 40px); }
+  .chip { position: relative; }
+  .badge { position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+           border-radius: 999px; font-size: 11px; line-height: 18px; text-align: center;
+           background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+  .badge[hidden] { display: none; }
   .chip-icon { --mdc-icon-size: 20px; color: var(--pep-chip-icon, inherit); }
   .chip.active { background: var(--pep-chip-active-bg, var(--pep-chip-bg, var(--ha-card-background, var(--card-background-color, transparent))));
                  color: var(--pep-chip-active-color, var(--primary-text-color));

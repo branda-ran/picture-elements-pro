@@ -31,6 +31,7 @@ const options = {
   entryPoints: ['src/main.js'],
   outfile: `dist/${FILE}`,
   bundle: true,
+  minify: !watch,
   format: 'iife',
   target: 'es2020',
   charset: 'utf8',

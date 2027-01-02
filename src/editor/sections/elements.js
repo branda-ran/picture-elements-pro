@@ -2,7 +2,7 @@ import { GLOW_DEFAULT } from '../../constants.js';
 import { h, isEmpty, isObj, isScalar } from '../../utils/common.js';
 import { parseUnit } from '../../utils/units.js';
 import { normState } from '../../utils/states.js';
-import { ENTITY, flatFields, fld, grid, opts, TEXT } from '../fields.js';
+import { either, ENTITY, flatFields, fld, grid, opts, TEXT, when } from '../fields.js';
 
 // the "when" of a state rule, as the editor can show it (state list, optionally of another entity)
 function whenParts(rule) {
@@ -50,23 +50,28 @@ export const withElements = (Base) => class extends Base {
 
   _elementList(container, list, base, owner) {
     list.forEach((node, i) => container.append(this._elementItem(node, [...base, i])));
-    const sectionKey = base[0];
-    const add = (node) => {
-      if (owner) owner.children = owner.children || [];
-      list.push(node);
-      const k = keyOf([...base, list.length - 1]);
-      this._sel = sectionKey === 'elements' ? k : null;
-      this._open.add(k);
-      this._emit();
-      this._refresh(sectionKey);
-      this._drawMarkers();
-    };
-    const at = base.length === 1 ? { at: ['50%', '50%'] } : {};
     h('div', 'toolbar', container).append(
-      this._btn('Spot', 'mdi:plus', () => add({ ...at })),
-      this._btn('Label', 'mdi:plus', () => add({ type: 'label', ...at })),
-      this._btn('Group', 'mdi:plus', () => add({ type: 'group', ...at, children: [] })),
+      this._btn('Spot', 'mdi:plus', () => this._addElement('spot', list, base)),
+      this._btn('Label', 'mdi:plus', () => this._addElement('label', list, base)),
+      this._btn('Group', 'mdi:plus', () => this._addElement('group', list, base)),
     );
+  }
+
+  _addElement(type, list = this._config.elements, base = ['elements']) {
+    const node = {
+      ...(type === 'spot' ? {} : { type }),
+      ...(base.length === 1 ? { at: ['50%', '50%'] } : {}),
+      ...(type === 'group' ? { children: [] } : {}),
+    };
+    list.push(node);
+    const k = keyOf([...base, list.length - 1]);
+    const sectionKey = base[0];
+    this._selArea = null;
+    this._sel = sectionKey === 'elements' ? k : null;
+    this._open.add(k);
+    this._emit();
+    this._refresh(sectionKey);
+    this._drawMarkers();
   }
 
   _summary(node, isCorner) {
@@ -148,7 +153,7 @@ export const withElements = (Base) => class extends Base {
     } else if (type === 'label') {
       main.push(fld.entity('entity'), fld.text('text'), grid(fld.text('prefix'), fld.text('suffix')), fld.text('name'));
     } else if (type === 'group') {
-      main.push(fld.text('name'), fld.select('layout', ['row', 'column'], 'row'), grid(fld.unit('pitch'), fld.unit('gap')));
+      main.push(fld.text('name'), fld.select('layout', ['row', 'column'], 'row'), grid(either(fld.unit('pitch'), 'gap'), either(fld.unit('gap'), 'pitch')));
     } else {
       main.push(
         grid(fld.select('position', ['bottom-left', 'bottom-right', 'top-left', 'top-right'], 'bottom-left'), fld.text('name')),
@@ -165,15 +170,16 @@ export const withElements = (Base) => class extends Base {
       const f = [fld.num('scale', { min: 0.2, max: 5, step: 0.05, def: 1 })];
       if (type === 'spot') {
         f.push(
-          grid(fld.glow(), fld.num('glow_opacity', { min: 0, max: 1, step: 0.05, def: GLOW_DEFAULT, mode: 'slider' })),
+          grid(fld.glow(), when(fld.num('glow_opacity', { min: 0, max: 1, step: 0.05, def: GLOW_DEFAULT, mode: 'slider' }), (n) => n.glow !== false)),
           grid(fld.text('color_on'), fld.text('color_off')),
           grid(fld.select('anim', ['none', 'spin', 'shake', 'pulse'], 'none'), fld.stateColor()),
         );
       }
-      if (!isCorner) f.push(grid(fld.select('glass', ['none', 'box', 'circle'], 'none'), fld.text('aspect_ratio')));
-      else f.push(fld.text('aspect_ratio'));
+      // shape and padding matter only on a visible box (corners always are one)
+      const boxed = (key) => (n) => isCorner || !!(n[key] || n.box || n.border || (n.glass && n.glass !== 'none'));
+      if (!isCorner) f.push(fld.select('glass', ['none', 'box', 'circle'], 'none'));
       if (type === 'label' || type === 'group') f.push(grid(fld.bool('box'), fld.bool('border')));
-      f.push(fld.text('padding'), fld.obj('style'));
+      f.push(grid(when(fld.text('aspect_ratio'), boxed('aspect_ratio')), when(fld.text('padding'), boxed('padding'))), fld.obj('style'));
       b.append(this._fieldsForm(f, node, changed(false), labels, helpers));
     });
 
@@ -254,9 +260,10 @@ export const withElements = (Base) => class extends Base {
       } else {
         h('div', 'hint', body).textContent = 'This condition is advanced: edit it in the YAML view of the element. Its look can be changed here.';
       }
+      const seen = (f) => when(f, (r) => !r.hidden); // a hidden element has no look
       fields.push(
-        grid(fld.icon('icon'), fld.text('color')),
-        grid(fld.select('anim', ['default', 'none', 'spin', 'shake', 'pulse'], 'default'), fld.glow()),
+        grid(seen(fld.icon('icon')), seen(fld.text('color'))),
+        grid(seen(fld.select('anim', ['default', 'none', 'spin', 'shake', 'pulse'], 'default')), seen(fld.glow())),
         fld.bool('hidden'),
       );
       // "none" stays an explicit value in a rule (it stops an animation the entity would otherwise get)

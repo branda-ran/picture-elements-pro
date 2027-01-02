@@ -1,14 +1,39 @@
 # Changelog
 
+## [1.3.0]
+
+Areas, lines and circles that light up with your rooms.
+
+### Added
+- `areas`: polygons with rounded corners (`corner_radius`), circles (`circle`) and open lines (`closed: false`) with moving dashes (`flow`).
+- Fill, border, opacity, CSS blend mode, radial or linear fade (`gradient`) and a background image (`background`).
+- A Home Assistant area (`area`) or a custom entity as the reference: colour, tap and long press follow it. `lights` takes a list of lamps.
+- State rules from one or more entities; conditions accept at least one of a list with `any:` (also in spots and `visible_if`).
+- In a mode that shows a value (temperature, energy…), an area is filled with the colour of the value.
+- `action: zoom` on an area.
+- A counter on the mode buttons (`badge`, enabled on the default Lights mode).
+- `idle_return`: back to the default mode after some seconds without touches.
+- Visual editor: areas are drawn on the plan preview, which also has the buttons to add spots, labels, groups, areas, circles and lines.
+- [Examples](docs/examples.md).
+
+### Changed
+- The editor opens with every section closed except the plan preview.
+- Options are shown only when they make sense; a chosen image can be removed.
+- The distributed file is minified.
+
+### Fixed
+- Undo and redo keep the scroll position and the selection.
+- The keyboard focus stays on a mode button after pressing it.
+
 ## [1.2.0]
 
 A different background for each mode, cameras as images, and a more complete editor.
 
 ### Added
 - A mode can have its own background image (`image: {day, night}` in the mode), for example another plan for a security or climate view. It fades over the old image, is loaded the first time the mode is used and fills the same frame as the main image, so every element stays in place. The editor has a "Background image" section in every mode.
-- Images can be picked from the Home Assistant media browser in the editor, and can also be a camera or an image entity (the plan, the night image or a mode's image). The picture is followed when the entity changes, and the plan follows its size.
 - The image of a mode is now an overlay on the main image, with opacity, blend mode, scale, rotation, position, fit and CSS filters, and a live preview in the editor.
-- At the top of the editor, : edit the whole card as YAML, and copy the card in the HA editor, undo and redo buttons. Each batch of edits is one step (up to 60); edits still waiting to be sent are included, and a change made in the code editor of the dialog is a step too. `Ctrl+Z` / `Ctrl+Shift+Z` (also `Ctrl+Y` and `Cmd` on a Mac) undo and redo in the editor.
+- Images can be picked from the Home Assistant media browser in the editor, and can also be a camera or an image entity (the plan, the night image or a mode's image). The picture is followed when the entity changes, and the plan follows its size.
+- At the top of the editor, : edit the whole card as YAML, copy the card in the HA editor and undo and redo buttons. Each batch of edits is one step (up to 60); edits still waiting to be sent are included, and a change made in the code editor of the dialog is a step too.
 
 ### Changed
 - The main image always stays visible and sets the size and proportions of the plan. Transparent areas of a mode's image now show it.
@@ -17,7 +42,6 @@ A different background for each mode, cameras as images, and a more complete edi
 
 ### Internal
 - The source code is now split into modules (`src/`) and bundled into a single file, `dist/picture-elements-pro.js`.
-- The bundle is built automatically by GitHub Actions.
 
 ## [1.1.0]
 

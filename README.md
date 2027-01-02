@@ -13,12 +13,15 @@ Picture Elements taken to a whole new level. Designed for the Home Assistant flo
 
 * **Visual editor**: add elements and drag them into place on a preview of your plan, with no coordinates to type. Includes undo / redo, copy, and YAML editing for the whole card or a single element.
 * **Modes**: one point can show a light, its power and a temperature. The buttons under the plan choose what every point shows, and you can create your own modes.
+* **Areas**: draw rooms as polygons and colour them from the state of one or more entities, or from a value such as the temperature.
 * **State rules**: icon, colour, animation and visibility can follow the state of any entity (on, off, unavailable, or a condition you write).
 * **Actions**: tap, hold and double tap on every icon and value, with the standard Home Assistant actions.
 * **Images and overlays**: separate day and night images, and cameras or image entities (for example a robot vacuum map) as the background. Each mode can add its own overlay, such as a heat map, with adjustable opacity, blending, size, stretch, rotation, position and CSS filters.
 * **Groups and corners**: blocks of icons that move as one, and boxes attached to the corners of the plan.
 * **Responsive**: the whole plan scales as one, so everything stays in place on a phone, a tablet or a wall panel. Small texts stay readable and icons stay easy to tap.
 * **Looks**: glass and solid boxes, a soft glow and animations, all following your theme. Every element can also be styled with plain CSS.
+
+* **Examples**: see [docs/examples.md](docs/examples.md).
 
 ## How it differs from the built-in picture-elements
 

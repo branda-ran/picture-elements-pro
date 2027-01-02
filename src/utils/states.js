@@ -28,7 +28,7 @@ export function normalizeAliases(cfg) {
 // YAML 1.1 turns an unquoted on / off into true / false
 export const normState = (v) => (v === true ? 'on' : v === false ? 'off' : String(v));
 
-// "on" | ["a","b"] (any of the states) | {entity?, state?, not?, above?, below?, attribute?} | [{..}, {..}] (all)
+// "on" | ["a","b"] (any of the states) | {entity?, state?, not?, above?, below?, attribute?} | [{..}, {..}] (all) | {any: [..]} (at least one)
 export function condMatch(cond, hass, mainId) {
   if (cond === undefined || cond === null) return true;
   const mainState = () => (mainId && hass.states[mainId] ? String(hass.states[mainId].state) : undefined);
@@ -38,6 +38,7 @@ export function condMatch(cond, hass, mainId) {
     if (cond.every(isScalar)) return cond.map(normState).includes(mainState());
     return cond.every((c) => condMatch(c, hass, mainId));
   }
+  if (cond.any !== undefined) return [].concat(cond.any).some((c) => condMatch(c, hass, mainId));
   const st = hass.states[cond.entity || mainId];
   if (!st) return false;
   const v = cond.attribute ? st.attributes[cond.attribute] : st.state;

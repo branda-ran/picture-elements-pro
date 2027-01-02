@@ -13,7 +13,7 @@ export const MIN_FONT_PX = 8; // on-screen floors
 export const MIN_HIT_PX = 40;
 
 export const DEFAULT_MODES = [
-  { id: 'lights', name: 'Lights', icon: 'mdi:lightbulb-group', content: 'icon' },
+  { id: 'lights', name: 'Lights', icon: 'mdi:lightbulb-group', content: 'icon', badge: true },
   { id: 'temperature', name: 'Temperature', icon: 'mdi:thermometer', content: 'temp' },
   { id: 'energy', name: 'Energy', icon: 'mdi:flash', content: 'power' },
 ];

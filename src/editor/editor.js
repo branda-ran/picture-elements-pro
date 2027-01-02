@@ -1,7 +1,7 @@
 import { DEFAULT_MODES } from '../constants.js';
 import { clone, h, isObj } from '../utils/common.js';
 import { copyCard, loadHaComponents } from '../utils/ha.js';
-import { flatFields, toSchema } from './fields.js';
+import { flatFields, imageFields, toSchema, visibleFields } from './fields.js';
 import { EDITOR_CSS } from './styles.js';
 import { withUndo } from './undo.js';
 import { withSteps } from './steps.js';
@@ -10,6 +10,7 @@ import { withGeneral } from './sections/general.js';
 import { withModes } from './sections/modes.js';
 import { withElements } from './sections/elements.js';
 import { withCorners } from './sections/corners.js';
+import { withAreas } from './sections/areas.js';
 import { withPlan } from './sections/plan.js';
 
 // Visual editor (ha-form). What it does not know about is kept untouched: use the code editor for it.
@@ -19,12 +20,13 @@ const SECTIONS = [
   ['general', 'General', 'mdi:tune-variant', '_buildGeneral'],
   ['modes', 'Modes (buttons under the plan)', 'mdi:gesture-tap-button', '_buildModes'],
   ['elements', 'Elements', 'mdi:map-marker-multiple-outline', '_buildElements'],
+  ['areas', 'Areas', 'mdi:vector-polygon', '_buildAreas'],
   ['corners', 'Corners', 'mdi:vector-radius', '_buildCorners'],
   ['plan', 'Plan preview · drag to place', 'mdi:cursor-move', '_buildPlan'],
 ];
 
 // every part adds its own methods to the editor class
-const parts = [withUndo, withSteps, withImage, withGeneral, withModes, withElements, withCorners, withPlan];
+const parts = [withUndo, withSteps, withImage, withGeneral, withModes, withElements, withCorners, withAreas, withPlan];
 const EditorBase = parts.reduce((Base, part) => part(Base), HTMLElement);
 
 export class PictureElementsProEditor extends EditorBase {
@@ -36,8 +38,10 @@ export class PictureElementsProEditor extends EditorBase {
     this._sec = {}; // top-level sections: { d, body, rebuild }
     this._elForms = {};
     this._sel = null;
+    this._selArea = null;
     this._yaml = new Set(); // items shown as YAML
-    this._open = new Set(['sec:image', 'sec:elements', 'sec:plan']);
+    this._open = new Set(['sec:plan']); // everything else starts closed
+    this._urls = new Map(); // image source -> address, so a redraw does not resolve it again
     this._ignoreClickUntil = 0;
     this._emitDelay = 200; // changes are sent to Home Assistant in one go (it redraws the preview each time)
     this._emitTimer = 0;
@@ -108,16 +112,48 @@ export class PictureElementsProEditor extends EditorBase {
     return f;
   }
 
-  // a form driven by field descriptors: reads from / writes to `node`
+  // a form driven by field descriptors: reads from / writes to `node`. A field with `show(node)` is there
+  // only while it makes sense
   _fieldsForm(fields, node, onChanged, labels, helpers) {
     const flat = flatFields(fields);
     const read = () => Object.fromEntries(flat.map((f) => [f.name, f.get(node)]));
-    const form = this._form(toSchema(fields), read(), (d) => {
-      flat.forEach((f) => f.set(node, d[f.name], d));
+    let shown = visibleFields(fields, node);
+    const names = () => flatFields(shown).map((f) => f.name).join();
+    const form = this._form(toSchema(shown), read(), (d) => {
+      const on = new Set(flatFields(shown).map((f) => f.name));
+      flat.filter((f) => f.sync || on.has(f.name)).forEach((f) => f.set(node, d[f.name], d));
       onChanged(d);
-      if (flat.some((f) => f.sync)) form.data = read();
+      const before = names();
+      shown = visibleFields(fields, node);
+      const changed = names() !== before;
+      if (changed) form.schema = toSchema(shown);
+      if (changed || flat.some((f) => f.sync)) form.data = read();
     }, labels, helpers);
     return form;
+  }
+
+  // the two fields of an image, and a button to take a chosen image away
+  _imageBlock(parent, node, box, keys, onChanged, labels, helpers, extra = []) {
+    const bar = h('div', 'toolbar');
+    const draw = () => {
+      bar.replaceChildren();
+      for (const key of keys) {
+        const o = box(node);
+        if (!o || !o[key]) continue;
+        const what = keys.length > 1 && key === 'night' ? 'night image' : 'image';
+        bar.append(this._btn(`Remove ${what}`, 'mdi:image-remove', () => {
+          delete box(node)[key];
+          onChanged();
+          form.data = Object.fromEntries(flatFields(fields).map((f) => [f.name, f.get(node)]));
+          form.schema = toSchema(visibleFields(fields, node));
+          draw();
+        }, 'danger'));
+      }
+    };
+    const fields = [...keys.flatMap((k) => imageFields(k, box)), ...extra];
+    const form = this._fieldsForm(fields, node, () => { onChanged(); draw(); }, labels, helpers);
+    parent.append(form, bar);
+    draw();
   }
 
   _btn(label, icon, onClick, cls = '') {
@@ -251,14 +287,24 @@ export class PictureElementsProEditor extends EditorBase {
   // ----------------------------------------------------------------- layout
   _renderAll() {
     const root = this.shadowRoot;
-    root.innerHTML = '';
-    h('style', null, root).textContent = EDITOR_CSS;
     this._config.elements = this._config.elements || [];
     this._sec = {};
     this._elForms = {};
-    this._planEl = this._planImg = null;
-    const bar = h('div', 'history', root);
-    this._yamlBtn = this._btn('', 'mdi:code-braces', () => { this._cardYaml = !this._cardYaml; this._renderAll(); }, this._cardYaml ? 'on' : '');
+    this._planEl = this._planImg = this._guideEl = null;
+    if (!this._bar) this._buildBar(root);
+    while (this._bar.nextSibling) this._bar.nextSibling.remove();
+    this._yamlBtn.classList.toggle('on', this._cardYaml);
+    this._updateHistory();
+    if (this._cardYaml) return this._buildCardYaml(root);
+    for (const [key, title, icon, builder] of SECTIONS) {
+      this._sec[key] = this._details(root, 'sec:' + key, icon, title, undefined, (body) => this[builder](body));
+    }
+  }
+
+  _buildBar(root) {
+    h('style', null, root).textContent = EDITOR_CSS;
+    const bar = (this._bar = h('div', 'history', root));
+    this._yamlBtn = this._btn('', 'mdi:code-braces', () => { this._cardYaml = !this._cardYaml; this._renderAll(); });
     this._copyBtn = this._btn('', 'mdi:content-copy', () => this._copy());
     this._undoBtn = this._btn('', 'mdi:undo', () => this._step(-1));
     this._redoBtn = this._btn('', 'mdi:redo', () => this._step(1));
@@ -267,11 +313,6 @@ export class PictureElementsProEditor extends EditorBase {
       b.setAttribute('aria-label', label);
     }
     bar.append(this._yamlBtn, this._copyBtn, h('span', 'sep'), this._undoBtn, this._redoBtn);
-    this._updateHistory();
-    if (this._cardYaml) return this._buildCardYaml(root);
-    for (const [key, title, icon, builder] of SECTIONS) {
-      this._sec[key] = this._details(root, 'sec:' + key, icon, title, undefined, (body) => this[builder](body));
-    }
   }
 
   // the whole card as YAML, in place of the sections
