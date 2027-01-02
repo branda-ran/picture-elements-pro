@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, beta]
     paths: ['src/**', 'package.json', 'package-lock.json', 'build.mjs', '.github/workflows/build.yml']
   workflow_dispatch:
 
